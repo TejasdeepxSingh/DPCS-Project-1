@@ -8,6 +8,7 @@ param(
     [switch]$Clean,
     [switch]$Install,
     [switch]$Test,
+    [switch]$Gui,
     [switch]$Help
 )
 
@@ -61,6 +62,7 @@ function Show-Help {
     Write-Host "  -Clean                          Clean build directory first"
     Write-Host "  -Install                        Install after building"
     Write-Host "  -Test                           Run tests after building"
+    Write-Host "  -Gui                            Enable experimental ImGui GUI (adds -DUSE_IMGUI)"
     Write-Host "  -Help                           Show this help message"
     Write-Host ""
     Write-Host "Examples:"
@@ -133,7 +135,11 @@ try {
         if (-not $makeCommand) {
             throw "GNU Make (make or mingw32-make) not found in PATH."
         }
-        & $makeCommand.Source $Target
+        if ($Gui) {
+            & $makeCommand.Source $Target USE_IMGUI=1
+        } else {
+            & $makeCommand.Source $Target
+        }
     } else {
         # Use CMake for Clang (if CMakeLists.txt exists) or fallback to manual compilation
         $cmakeAvailable = Get-Command cmake -ErrorAction SilentlyContinue
@@ -166,6 +172,7 @@ try {
             } else {
                 @("-std=c++17", "-Wall", "-Wextra", "-O2", "-DNDEBUG", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX", "-D_WIN32_WINNT=0x0A00", "-D_CRT_SECURE_NO_WARNINGS")
             }
+            if ($Gui) { $flagArgs += "-DUSE_IMGUI" }
             $flagArgs += @("-fuse-ld=lld")
             $includeArgs = @("-Isrc", "-Isrc/core", "-Isrc/ui", "-Isrc/utils", "-Iexternal")
             $usingLibcxx = $false
@@ -212,6 +219,7 @@ try {
                 "src/ui/dashboard.cpp",
                 "src/ui/dashboard_extended.cpp"
             )
+            if ($Gui) { $sources += "src/gui/gui_loop.cpp" }
             
             $output = "build/SystemResourceMonitor.exe"
             

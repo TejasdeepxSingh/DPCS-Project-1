@@ -2,6 +2,7 @@
 #include <iostream>
 #include <algorithm>
 #include <signal.h>
+#include "gui/gui_loop.h" // new include for GUI scaffolding
 
 namespace SysMon {
 
@@ -33,25 +34,11 @@ Application::~Application() {
 
 ErrorCode Application::initialize(int argc, char* argv[]) {
     LOG_INFO("Initializing System Resource Monitor v" + std::string(VERSION_STRING));
-    
-    // Parse command line arguments
     auto args = parseCommandLine(argc, argv);
-    
-    if (args.showHelp) {
-        printUsage(argv[0]);
-        return ErrorCode::Success;
-    }
-    
-    if (args.showVersion) {
-        printVersion();
-        return ErrorCode::Success;
-    }
-    
-    // Initialize logging
-    if (!initializeLogging(args)) {
-        std::cerr << "Failed to initialize logging system" << std::endl;
-        return ErrorCode::InitializationFailed;
-    }
+    if (args.showHelp) { printUsage(argv[0]); return ErrorCode::Success; }
+    if (args.showVersion) { printVersion(); return ErrorCode::Success; }
+    if (!initializeLogging(args)) { std::cerr << "Failed to initialize logging system" << std::endl; return ErrorCode::InitializationFailed; }
+    useGuiMode_ = args.useGui; // record selection
     
     // Load configuration
     if (!args.configFile.empty()) {
@@ -102,31 +89,23 @@ ErrorCode Application::initialize(int argc, char* argv[]) {
 }
 
 ErrorCode Application::run() {
-    if (isRunning_.load()) {
-        return ErrorCode::InvalidConfiguration;
-    }
-    
+    if (isRunning_.load()) return ErrorCode::InvalidConfiguration;
     isRunning_ = true;
-    
     LOG_INFO("Starting System Resource Monitor");
-    
-    // Start metrics collection thread
     metricsThread_ = std::thread(&Application::metricsCollectionThread, this);
-    
-    // Start UI thread - run dashboard in main thread for better input handling
-    try {
-        dashboard_->Run();
-    } catch (const std::exception& e) {
-        LOG_CRITICAL("Dashboard exception: " + std::string(e.what()));
-        handleCriticalError("Dashboard exception: " + std::string(e.what()));
-        return ErrorCode::UnknownError;
+    if (useGuiMode_) {
+#ifdef USE_IMGUI
+        try { GuiLoop gui(*this); gui.run(); }
+        catch(const std::exception& e){ LOG_CRITICAL(std::string("GUI exception: ")+e.what()); handleCriticalError("GUI exception"); return ErrorCode::UnknownError; }
+#else
+        LOG_WARNING("--gui requested but not built with USE_IMGUI; falling back to console dashboard");
+        try { dashboard_->Run(); } catch(const std::exception& e){ LOG_CRITICAL(std::string("Dashboard exception: ")+e.what()); handleCriticalError("Dashboard exception"); return ErrorCode::UnknownError; }
+#endif
+    } else {
+        try { dashboard_->Run(); } catch(const std::exception& e){ LOG_CRITICAL(std::string("Dashboard exception: ")+e.what()); handleCriticalError("Dashboard exception"); return ErrorCode::UnknownError; }
     }
-    
     shouldStop_ = true;
-    if (metricsThread_.joinable()) {
-        metricsThread_.join();
-    }
-    
+    if (metricsThread_.joinable()) metricsThread_.join();
     LOG_INFO("Application main loop ended");
     return ErrorCode::Success;
 }
@@ -164,7 +143,6 @@ void Application::shutdown() {
 
 Application::CommandLineArgs Application::parseCommandLine(int argc, char* argv[]) {
     CommandLineArgs args;
-    
     auto requireValue = [&](const std::string& optionName, int& index, std::string valueHint = {}) -> std::string {
         if (!valueHint.empty()) {
             return valueHint;
@@ -229,27 +207,17 @@ Application::CommandLineArgs Application::parseCommandLine(int argc, char* argv[
                 args.showHelp = true;
             } else if (matches("version")) {
                 args.showVersion = true;
+            } else if (matches("gui")) {
+                args.useGui = true;
             } else {
                 std::cerr << "Warning: Unknown option '--" << name << "'" << std::endl;
             }
             continue;
-        }
-
-        if (arg.size() >= 2 && arg[0] == '-') {
-            for (std::size_t j = 1; j < arg.size(); ++j) {
-                char option = arg[j];
-                auto extractValue = [&](char shortOpt) -> std::string {
-                    std::string optName{"-"};
-                    optName.push_back(shortOpt);
-                    if (j + 1 < arg.size()) {
-                        std::string trailing = arg.substr(j + 1);
-                        j = arg.size();
-                        return trailing;
-                    }
-                    return requireValue(optName, i);
-                };
-
-                switch (option) {
+        } else if (arg.size()>=2 && arg[0]=='-') {
+            for (size_t j=1;j<arg.size();++j){
+                char opt = arg[j];
+                switch(opt){
+                    case 'g': args.useGui = true; break;
                     case 'c': {
                         auto raw = extractValue('c');
                         if (!raw.empty()) {
@@ -333,7 +301,8 @@ void Application::printUsage(const std::string& programName) {
     std::cout << "  -f, --no-file-log         Disable file logging\n";
     std::cout << "  -m, --low-resource        Enable low resource mode\n";
     std::cout << "  -h, --help                Show this help message\n";
-    std::cout << "  -v, --version             Show version information\n\n";
+    std::cout << "  -v, --version             Show version information\n";
+    std::cout << "  -g, --gui                 Run experimental ImGui GUI (if built with USE_IMGUI)\n\n";
     std::cout << "Examples:\n";
     std::cout << "  " << programName << "                    # Run with default settings\n";
     std::cout << "  " << programName << " -r 2000           # 2 second refresh interval\n";

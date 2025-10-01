@@ -41,6 +41,8 @@ private:
     // Low resource mode tracking
     bool lowResourceModeActive_;
     std::chrono::steady_clock::time_point lastResourceCheck_;
+    static Application* instance_;
+    bool useGuiMode_ = false; // new: selected by --gui
 
 public:
     Application();
@@ -59,6 +61,7 @@ public:
         bool enableConsoleLog = true;
         bool enableFileLog = true;
         bool enableLowResourceMode = false;
+        bool useGui = false; // new flag
         bool showHelp = false;
         bool showVersion = false;
         std::string logDirectory;
