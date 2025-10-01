@@ -4,7 +4,7 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -DWIN32_LEAN_AND_MEAN -DNOMINMAX -D_WIN32_WINNT=0x0A00
 INCLUDES = -Isrc -Isrc/core -Isrc/ui -Isrc/utils -Isrc/gui -Iexternal
-LIBS = -lkernel32 -luser32 -lpsapi -lpdh -lws2_32 -liphlpapi -ladvapi32
+LIBS = -lkernel32 -luser32 -lpsapi -lpdh -lws2_32 -liphlpapi -ladvapi32 -ld3d11 -ldxgi
 
 # Directories
 SRCDIR = src
@@ -28,7 +28,7 @@ UI_SOURCES = $(SRCDIR)/ui/dashboard.cpp \
 APP_SOURCES = $(SRCDIR)/main.cpp \
               $(SRCDIR)/application.cpp
 
-GUI_SOURCES = $(SRCDIR)/gui/gui_loop.cpp
+GUI_SOURCES = $(SRCDIR)/gui/gui_loop.cpp $(SRCDIR)/gui/imgui_backend_dx11.cpp
 
 ALL_SOURCES = $(CORE_SOURCES) $(UTILS_SOURCES) $(UI_SOURCES) $(APP_SOURCES)
 
