@@ -1,93 +1,231 @@
-# System Resource Monitor UI Demo
+# System Resource Monitor
 
-This is a UI-focused project containing a demonstration of system resource monitoring interface components built with ImGui and DirectX 11.
+A modern Windows 11 application for real-time system performance monitoring, built with **WinUI 3** and **C#**.
 
-## 🎯 Features
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Platform](https://img.shields.io/badge/platform-Windows%2011-blue.svg)
+![.NET](https://img.shields.io/badge/.NET-9.0-purple.svg)
 
-- **Real-time System Metrics Display**: CPU usage, memory consumption, disk I/O, and network statistics
-- **Process List Table**: Shows running processes with PID, CPU usage, and memory consumption
-- **Interactive ImGui Interface**: Modern, responsive graphical user interface
-- **Sample Data Animation**: Demonstrates dynamic updates with simulated system data
-- **Built-in ImGui Demo**: Access to full ImGui demo window for reference
+## 🎨 Design
+
+Pixel-perfect implementation of the mockup from [https://hyper-real-build.lovable.app/](https://hyper-real-build.lovable.app/)
+
+**Features:**
+- ✅ Native Windows 11 Fluent Design
+- ✅ 4 real-time metric cards (CPU, Memory, Disk, Network)
+- ✅ Animated sparkline charts with gradient fills
+- ✅ 3 information panels (System Info, Resources, Performance)
+- ✅ Clean, responsive layout
 
 ## 🚀 Quick Start
 
-### Option 1: Use Build Script (Recommended)
-1. Double-click `build_ui_demo.bat` in the project root
-2. Wait for the build to complete
-3. Navigate to `build\Release\` and run `UIDemo.exe`
+### Prerequisites
+- **Windows 10/11** (version 1809+)
+- **.NET 9.0 SDK** (install from [dotnet.microsoft.com](https://dotnet.microsoft.com/download))
 
-### Option 2: Manual Build
-```bash
-mkdir build
-cd build
-cmake ..
-cmake --build . --config Release
+### Build & Run
+
+```powershell
+# Clone the repository
+git clone https://github.com/DPCS3810/project-1-404-brain-not-found.git
+cd project-1-404-brain-not-found
+
+# Build the application
+dotnet build
+
+# Run the application
+dotnet run
 ```
 
-Then run: `build\Release\UIDemo.exe`
-
-## 📋 Requirements
-
-- **OS**: Windows 10/11
-- **Compiler**: Visual Studio 2019+ or compatible C++ compiler
-- **CMake**: Version 3.16 or higher
-- **DirectX 11**: Included with Windows SDK
-
-## 🎮 Using the Demo
-
-When you run `UIDemo.exe`, you'll see:
-
-1. **System Resource Monitor Window**: 
-   - Real-time CPU and memory usage bars
-   - Disk I/O and network statistics
-   - Process list with sortable columns
-   - Animated data showing system changes
-
-2. **ImGui Demo Window**: 
-   - Full ImGui component showcase
-   - Can be closed or used for reference
-
-The demo uses simulated data that changes over time to demonstrate how the UI would look with real system monitoring data.
+**Or use the PowerShell script:**
+```powershell
+.\run.ps1
+```
 
 ## 📁 Project Structure
 
 ```
-System Resource Monitor UI/
-├── build_ui_demo.bat       # One-click build script
-├── CMakeLists.txt          # Build configuration
-├── src/
-│   ├── ui_demo_main.cpp   # Main demo application
-│   ├── ui/                # UI component library
-│   ├── gui/               # ImGui interface components  
-│   ├── core/              # Minimal data structures
-│   └── utils/             # Utility functions (stubs)
-└── external/imgui/        # Dear ImGui library
+SystemResourceMonitor/
+├── Views/
+│   ├── MainPage.xaml           # Overview page UI (XAML)
+│   └── MainPage.xaml.cs         # Logic + sparkline charts
+├── Assets/                      # App icons and images
+├── Properties/                  # Build properties
+├── App.xaml                     # Application resources
+├── App.xaml.cs                  # Application entry point
+├── Package.appxmanifest         # Windows app manifest
+├── SystemResourceMonitor.csproj # Project configuration
+├── run.ps1                      # Build and run script
+└── README.md                    # This file
 ```
 
-## 🔧 Customization
+## 🎯 Current Implementation
 
-This UI framework can be easily extended to:
-- Connect to real system monitoring backends
-- Add new metrics and charts
-- Implement different themes and layouts
-- Add process management features
-- Include system alerts and notifications
+### Overview Page
+The main page displays:
 
-The code is designed to be modular and easy to integrate with actual system monitoring logic.
+1. **Header** - Logo, title, Live indicator, Settings button
+2. **Navigation** - Overview (active), CPU & Memory, Disk & Network, Processes tabs
+3. **Metric Cards** (4 cards in grid layout):
+   - **CPU Usage** - 14.0%, Normal status, blue sparkline
+   - **Memory** - 6.2 GB used, green sparkline
+   - **Disk Activity** - 23.5%, High status, orange sparkline
+   - **Network** - 4.7%, purple sparkline
+4. **Information Panels** (3 panels):
+   - **System Information** - Computer name, OS, processor, memory, uptime
+   - **Resource Summary** - Processes, threads, handles, cached memory
+   - **Performance Stats** - CPU frequency, commit charge, disk time, bandwidth
 
-## 🎨 UI Components
+### Mock Data
+Currently uses randomly generated mock data:
+- **CPU**: 10-25% range
+- **Memory**: 35-45% range
+- **Disk**: 15-35% range
+- **Network**: 2-10% range
 
-- **Progress Bars**: For CPU and memory usage visualization
-- **Data Tables**: Sortable process information
-- **Real-time Updates**: Smooth animation of changing values
-- **Responsive Layout**: Adapts to window resizing
-- **Dark Theme**: Professional, easy-on-the-eyes interface
+### Sparkline Charts
+Each metric card includes an animated sparkline chart:
+- **50 data points** with smooth curve rendering
+- **Gradient fill** from color to transparent
+- **Auto-scaling** based on data range
+- **Color-coded**: Blue (CPU), Green (Memory), Orange (Disk), Purple (Network)
 
-## 🔍 Technical Details
+## 🎨 Design System
 
-- **Framework**: Dear ImGui with DirectX 11 backend
-- **Language**: C++17
-- **Architecture**: Modular UI components with clean interfaces
-- **Performance**: Optimized for real-time updates
-- **Cross-platform**: Core UI code portable to other platforms
+### Colors
+```
+Background:     #F5F6F9  (Light gray)
+Cards:          #FFFFFF  (White)
+Text Primary:   #2D3748  (Dark gray)
+Text Secondary: #718096  (Medium gray)
+Borders:        #E2E8F0  (Light gray)
+
+Status - Normal: #10B981 (Green)
+Status - High:   #EF4444 (Red)
+Live Indicator:  #10B981 (Green)
+
+Charts:
+  CPU:     #3B82F6 (Blue)
+  Memory:  #10B981 (Green)
+  Disk:    #F59E0B (Orange)
+  Network: #8B5CF6 (Purple)
+```
+
+### Typography
+- **App Title**: 20px, Bold
+- **Metric Values**: 32px, Bold
+- **Labels**: 12-14px, Regular/Medium
+- **Tabs**: 14px, SemiBold (active)
+
+### Spacing
+- **Card Padding**: 20px
+- **Card Border Radius**: 12px
+- **Grid Gap**: 8px between cards
+- **Section Margin**: 20px between sections
+
+## 🔧 Next Steps: Real Monitoring
+
+To add real Windows system monitoring, integrate these APIs:
+
+### 1. CPU Usage
+```csharp
+using System.Diagnostics;
+
+var cpuCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total");
+double cpuUsage = cpuCounter.NextValue();
+```
+
+### 2. Memory Info
+```csharp
+var memCounter = new PerformanceCounter("Memory", "Available MBytes");
+double availableMemory = memCounter.NextValue();
+
+// Or use Windows API
+MEMORYSTATUSEX memStatus = new MEMORYSTATUSEX();
+GlobalMemoryStatusEx(ref memStatus);
+double usedMemory = (memStatus.ullTotalPhys - memStatus.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0);
+```
+
+### 3. Real-Time Updates
+```csharp
+private DispatcherTimer _updateTimer;
+
+private void StartMonitoring()
+{
+    _updateTimer = new DispatcherTimer();
+    _updateTimer.Interval = TimeSpan.FromSeconds(1);
+    _updateTimer.Tick += UpdateMetrics;
+    _updateTimer.Start();
+}
+
+private void UpdateMetrics(object sender, object e)
+{
+    // Update CPU, Memory, Disk, Network data
+    // Add new data point to sparkline lists
+    // Redraw charts
+}
+```
+
+### 4. System Information
+```csharp
+using System.Management;
+
+// Computer Name
+string computerName = Environment.MachineName;
+
+// OS Version
+string osVersion = Environment.OSVersion.ToString();
+
+// Processor
+ManagementObjectSearcher searcher = new ManagementObjectSearcher("SELECT * FROM Win32_Processor");
+foreach (ManagementObject obj in searcher.Get())
+{
+    string processorName = obj["Name"].ToString();
+}
+```
+
+## 📚 Technologies
+
+- **WinUI 3** - Modern Windows UI framework
+- **C# 12** - Latest language features
+- **.NET 9.0** - Latest runtime
+- **XAML** - Declarative UI markup
+- **Windows App SDK** - Native Windows APIs
+
+## 🎓 Learning Resources
+
+- [WinUI 3 Documentation](https://learn.microsoft.com/en-us/windows/apps/winui/winui3/)
+- [XAML Controls](https://learn.microsoft.com/en-us/windows/apps/design/controls/)
+- [Performance Counters](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.performancecounter)
+- [System.Management](https://learn.microsoft.com/en-us/dotnet/api/system.management)
+
+## 📝 Code Highlights
+
+### MainPage.xaml.cs Key Methods
+
+**`InitializeMockData()`**
+- Generates 50 mock data points for each metric
+- Uses `Random` to create realistic fluctuations
+
+**`DrawSparkline(Canvas canvas, List<double> data, Color lineColor)`**
+- Renders sparkline chart on a Canvas
+- Creates gradient fill using `LinearGradientBrush`
+- Draws smooth curve using `Polyline`
+- Auto-scales to fit data range
+
+**`MainPage_Loaded()`**
+- Initializes mock data
+- Draws all 4 sparkline charts with proper colors
+
+## 🤝 Contributing
+
+This is an academic project for DPCS course. Contributions and improvements are welcome!
+
+## 📄 License
+
+MIT License - See LICENSE file for details
+
+---
+
+**Built with ❤️ using WinUI 3 and C#**
+

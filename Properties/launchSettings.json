@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "SystemResourceMonitor (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "SystemResourceMonitor (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

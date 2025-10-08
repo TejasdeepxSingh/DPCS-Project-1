@@ -1,40 +1,43 @@
-### Build outputs
-build/
-*.o
-*.obj
-*.pdb
+# WinUI 3 / .NET Build Outputs
+bin/
+obj/
+*.user
+*.suo
+*.cache
 
-### Binaries
-*.exe
-*.dll
-*.lib
-*.a
+# NuGet Packages
+*.nupkg
+packages/
 
-### Toolchains / vendored SDKs
-tools/llvm-mingw/
+# Visual Studio
+.vs/
+*.sln.docstates
 
-### Temporary / generated test data
-tests/tmp/
+# Build Results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+ARM64/
+[Bb]uild/
+[Bb]uilds/
 
-### Logs & runtime
+# Test Results
+TestResults/
+*.trx
+
+# Runtime Files
 *.log
-logs/
+*.pri
 
-### OS / editor noise
-*.swp
-*.DS_Store
+# OS / Editor
+.DS_Store
 Thumbs.db
+*.swp
 
-### Python cache
-__pycache__/
-*.pyc
-
-### Node modules (if any future web UI is added)
-node_modules/
-
-### Crash dumps
-*.dmp
-
-### Project documentation to ignore
-Features/
-spec.tex
+# Application Package
+AppPackages/
+BundleArtifacts/
+*.appx
+*.msix
+*.appxbundle
