@@ -1,0 +1,2 @@
+// Placeholder for input_handler.h
+// This file is currently a placeholder and does not contain any functionality.

@@ -1,6 +1,9 @@
 #include "gui_loop.h"
 #include "application.h"
 #include "utils/logger.h"
+#ifdef USE_IMGUI
+#include "ui_enhanced.h"
+#endif
 #include <thread>
 #include <chrono>
 #ifdef USE_IMGUI
@@ -25,14 +28,14 @@ int GuiLoop::run(){
     if (!backend.initialize(dx, "System Resource Monitor", 1280, 800)) {
         LOG_ERROR("Failed to initialize ImGui DX11 backend - falling back to stub loop");
     } else {
+        EnhancedImGuiUI enhanced;
+        enhanced.applyDarkTheme();
+        EnhancedSamples samples; 
         while(!stop_.load() && !backend.shouldClose()) {
             backend.newFrame(dx);
-            // Build UI
-            ImGui::Begin("Overview");
             auto latest = app_.getLatestMetrics();
-            ImGui::Text("CPU: %.2f%%", latest.cpuUsagePercent);
-            ImGui::Text("Memory Used: %llu MB", static_cast<unsigned long long>(latest.memoryUsedBytes/1024/1024));
-            ImGui::End();
+            auto procs = app_.getCurrentProcesses();
+            enhanced.render(latest, procs, samples);
             backend.render(dx);
         }
         backend.shutdown(dx);

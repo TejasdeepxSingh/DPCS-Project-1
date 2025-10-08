@@ -34,3 +34,7 @@ node_modules/
 
 ### Crash dumps
 *.dmp
+
+### Project documentation to ignore
+Features/
+spec.tex

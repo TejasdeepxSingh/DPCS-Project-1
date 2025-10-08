@@ -1,5 +1,7 @@
 #include "imgui_backend_dx11.h"
 #include "utils/logger.h"
+#include <imgui_impl_win32.h>
+#include <codecvt>
 #ifdef USE_IMGUI
 #if IMGUI_DX11_BACKEND_AVAILABLE
 #include <dxgi.h>
@@ -21,7 +23,9 @@ static LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 bool ImGuiDx11Backend::initialize(ImGuiDx11Context& ctx, const char* title, int width, int height) {
     WNDCLASSEX wc{ sizeof(WNDCLASSEX), CS_CLASSDC, WndProc, 0L, 0L, GetModuleHandle(NULL), NULL, NULL, NULL, NULL, L"SysMonImGuiWnd", NULL };
     RegisterClassEx(&wc);
-    ctx.hwnd = CreateWindowW(wc.lpszClassName, std::wstring(title, title+strlen(title)).c_str(), WS_OVERLAPPEDWINDOW, 100, 100, width, height, NULL, NULL, wc.hInstance, NULL);
+    wchar_t wideTitle[256];
+    MultiByteToWideChar(CP_UTF8, 0, title, -1, wideTitle, 256);
+    ctx.hwnd = CreateWindowW(wc.lpszClassName, wideTitle, WS_OVERLAPPEDWINDOW, 100, 100, width, height, NULL, NULL, wc.hInstance, NULL);
     if (!ctx.hwnd) { LOG_ERROR("Failed to create Win32 window for ImGui"); return false; }
 
     DXGI_SWAP_CHAIN_DESC sd{}; sd.BufferCount = 2; sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM; sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; sd.OutputWindow = ctx.hwnd; sd.SampleDesc.Count = 1; sd.Windowed = TRUE; sd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
