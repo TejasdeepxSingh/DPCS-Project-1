@@ -132,6 +132,9 @@ namespace SystemResourceMonitor.Core
 
                 // Try to get usernames using WMI (expensive operation, done selectively)
                 await EnrichWithUsernames(processList.Take(50).ToList());
+
+                // Build parent-child process relationships
+                BuildProcessTree(processList);
             }
             catch (Exception ex)
             {
@@ -139,6 +142,65 @@ namespace SystemResourceMonitor.Core
             }
 
             return processList;
+        }
+
+        /// <summary>
+        /// Build parent-child process tree relationships
+        /// </summary>
+        private void BuildProcessTree(List<ProcessInfo> processes)
+        {
+            try
+            {
+                // Create a dictionary for fast lookup
+                var processDict = processes.ToDictionary(p => p.ProcessId, p => p);
+
+                // Get parent-child relationships using WMI
+                var parentChildMap = new Dictionary<int, List<int>>();
+
+                using var searcher = new ManagementObjectSearcher("SELECT ProcessId, ParentProcessId FROM Win32_Process");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    try
+                    {
+                        int pid = Convert.ToInt32(obj["ProcessId"]);
+                        int parentPid = Convert.ToInt32(obj["ParentProcessId"]);
+
+                        if (!parentChildMap.ContainsKey(parentPid))
+                        {
+                            parentChildMap[parentPid] = new List<int>();
+                        }
+                        parentChildMap[parentPid].Add(pid);
+
+                        // Set parent process ID
+                        if (processDict.ContainsKey(pid))
+                        {
+                            processDict[pid].ParentProcessId = parentPid;
+                        }
+                    }
+                    catch { }
+                }
+
+                // Now populate ChildProcesses for each process
+                foreach (var process in processes)
+                {
+                    if (parentChildMap.ContainsKey(process.ProcessId))
+                    {
+                        var childPids = parentChildMap[process.ProcessId];
+                        process.ChildProcesses = childPids
+                            .Where(childPid => processDict.ContainsKey(childPid))
+                            .Select(childPid => processDict[childPid])
+                            .ToList();
+                    }
+                    else
+                    {
+                        process.ChildProcesses = new List<ProcessInfo>();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error building process tree: {ex.Message}");
+            }
         }
 
         /// <summary>

@@ -6,13 +6,19 @@ using Microsoft.UI;
 using System;
 using System.ComponentModel;
 using System.Linq;
+using System.Collections.Generic;
 using SystemResourceMonitor.Services;
+using SystemResourceMonitor.Models;
 
 namespace SystemResourceMonitor.Views
 {
     public sealed partial class ProcessesPage : Page
     {
         private SystemMonitoringService? _monitoringService;
+        private string _currentSortColumn = "CPU";
+        private bool _sortAscending = false;
+        private HashSet<int> _expandedProcesses = new HashSet<int>();
+        private int _rowCounter = 0;
 
         public ProcessesPage()
         {
@@ -61,23 +67,68 @@ namespace SystemResourceMonitor.Views
 
             // Clear existing process rows
             ProcessRowsContainer.Children.Clear();
+            _rowCounter = 0; // Reset row counter for alternating colors
 
-            // Get top 20 processes by CPU usage
-            var topProcesses = metrics.Processes
-                .OrderByDescending(p => p.CpuPercentage)
-                .Take(20)
-                .ToList();
+            // Get all processes
+            var allProcesses = metrics.Processes.ToList();
+            
+            // Update process count
+            ProcessCountText.Text = $"{allProcesses.Count} of {allProcesses.Count} processes";
 
-            // Create process rows dynamically
-            foreach (var process in topProcesses)
+            // Find top-level processes (those whose parent is not in the current list or parent is 0)
+            var processIds = new HashSet<int>(allProcesses.Select(p => p.ProcessId));
+            var topLevelProcesses = allProcesses.Where(p => 
+                !p.ParentProcessId.HasValue || p.ParentProcessId == 0 || !processIds.Contains(p.ParentProcessId.Value)
+            ).ToList();
+
+            // Sort top-level processes
+            var sortedTopLevel = SortProcesses(topLevelProcesses, _currentSortColumn, _sortAscending);
+
+            // Create process rows recursively (showing hierarchy)
+            foreach (var process in sortedTopLevel)
+            {
+                AddProcessRow(process, 0); // 0 = root level indentation
+            }
+        }
+
+        private void AddProcessRow(ProcessInfo process, int indentLevel)
+        {
+            var hasChildren = process.ChildProcesses != null && process.ChildProcesses.Any();
+            var isExpanded = _expandedProcesses.Contains(process.ProcessId);
+            
+            // Alternating row colors
+            var isEvenRow = (_rowCounter % 2 == 0);
+            _rowCounter++;
+            
             {
                 var border = new Border
                 {
-                    Background = new SolidColorBrush(Colors.White),
+                    Background = new SolidColorBrush(isEvenRow 
+                        ? Colors.White 
+                        : Microsoft.UI.ColorHelper.FromArgb(255, 249, 250, 251)),
                     BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 226, 232, 240)),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
-                    Padding = new Thickness(16, 12, 16, 12)
+                    Padding = new Thickness(16, 12, 16, 12),
+                    Margin = new Thickness(0, 0, 0, 4)
+                };
+
+                // Add hover effect
+                border.PointerEntered += (s, e) =>
+                {
+                    if (s is Border b)
+                    {
+                        b.Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 240, 249, 255));
+                    }
+                };
+                border.PointerExited += (s, e) =>
+                {
+                    if (s is Border b)
+                    {
+                        b.Background = new SolidColorBrush(isEvenRow 
+                            ? Colors.White 
+                            : Microsoft.UI.ColorHelper.FromArgb(255, 249, 250, 251));
+                    }
                 };
 
                 var grid = new Grid();
@@ -104,7 +155,46 @@ namespace SystemResourceMonitor.Views
                 Grid.SetColumn(pidText, 0);
                 grid.Children.Add(pidText);
 
-                // Process Name
+                // Process Name with expand/collapse and indentation
+                var namePanel = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 4,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+
+                // Add indentation
+                if (indentLevel > 0)
+                {
+                    var indent = new Border
+                    {
+                        Width = indentLevel * 20
+                    };
+                    namePanel.Children.Add(indent);
+                }
+
+                // Add expand/collapse button if has children
+                if (hasChildren)
+                {
+                    var expandButton = new Button
+                    {
+                        Content = isExpanded ? "▼" : "▶",
+                        Background = new SolidColorBrush(Colors.Transparent),
+                        BorderThickness = new Thickness(0),
+                        FontSize = 10,
+                        Padding = new Thickness(4, 0, 4, 0),
+                        Tag = process.ProcessId
+                    };
+                    expandButton.Click += ExpandCollapseButton_Click;
+                    namePanel.Children.Add(expandButton);
+                }
+                else if (indentLevel > 0)
+                {
+                    // Add spacing for alignment if no children but is a child process
+                    var spacer = new Border { Width = 24 };
+                    namePanel.Children.Add(spacer);
+                }
+
                 var nameText = new TextBlock
                 {
                     Text = process.Name,
@@ -114,8 +204,10 @@ namespace SystemResourceMonitor.Views
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
-                Grid.SetColumn(nameText, 1);
-                grid.Children.Add(nameText);
+                namePanel.Children.Add(nameText);
+
+                Grid.SetColumn(namePanel, 1);
+                grid.Children.Add(namePanel);
 
                 // CPU %
                 var cpuText = new TextBlock
@@ -167,31 +259,41 @@ namespace SystemResourceMonitor.Views
                 Grid.SetColumn(threadsText, 5);
                 grid.Children.Add(threadsText);
 
-                // Status
+                // Status (with proper colors based on status)
+                var statusColor = process.Status == "Running" 
+                    ? (Background: Microsoft.UI.ColorHelper.FromArgb(255, 230, 247, 237), Foreground: Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129))
+                    : (Background: Microsoft.UI.ColorHelper.FromArgb(255, 254, 243, 199), Foreground: Microsoft.UI.ColorHelper.FromArgb(255, 245, 158, 11));
+                
                 var statusBorder = new Border
                 {
-                    Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 230, 247, 237)),
+                    Background = new SolidColorBrush(statusColor.Background),
                     CornerRadius = new CornerRadius(6),
                     Padding = new Thickness(8, 4, 8, 4),
                     HorizontalAlignment = HorizontalAlignment.Center
                 };
                 var statusText = new TextBlock
                 {
-                    Text = "Running",
-                    FontSize = 12,
+                    Text = process.Status ?? "Unknown",
+                    FontSize = 11,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129))
+                    Foreground = new SolidColorBrush(statusColor.Foreground)
                 };
                 statusBorder.Child = statusText;
                 Grid.SetColumn(statusBorder, 6);
                 grid.Children.Add(statusBorder);
 
-                // Health (based on CPU usage)
+                // Health (based on Health property with proper colors)
+                var healthColor = process.Health == "Healthy" 
+                    ? Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129)
+                    : process.Health == "Unhealthy"
+                        ? Microsoft.UI.ColorHelper.FromArgb(255, 239, 68, 68)
+                        : Microsoft.UI.ColorHelper.FromArgb(255, 156, 163, 175);
+                
                 var healthEllipse = new Ellipse
                 {
                     Width = 10,
                     Height = 10,
-                    Fill = process.CpuPercentage > 80 ? new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 239, 68, 68)) : new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129)),
+                    Fill = new SolidColorBrush(healthColor),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 };
@@ -232,6 +334,132 @@ namespace SystemResourceMonitor.Views
                 border.Child = grid;
                 ProcessRowsContainer.Children.Add(border);
             }
+
+            // Recursively add child processes if expanded
+            if (hasChildren && isExpanded && process.ChildProcesses != null)
+            {
+                var sortedChildren = SortProcesses(process.ChildProcesses, _currentSortColumn, _sortAscending);
+                foreach (var child in sortedChildren)
+                {
+                    AddProcessRow(child, indentLevel + 1);
+                }
+            }
+        }
+
+        private void ExpandCollapseButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is int processId)
+            {
+                if (_expandedProcesses.Contains(processId))
+                {
+                    _expandedProcesses.Remove(processId);
+                }
+                else
+                {
+                    _expandedProcesses.Add(processId);
+                }
+
+                // Refresh UI
+                UpdateUI();
+            }
+        }
+
+        private List<ProcessInfo> SortProcesses(List<ProcessInfo> processes, string sortColumn, bool ascending)
+        {
+            IOrderedEnumerable<ProcessInfo> sorted;
+
+            switch (sortColumn)
+            {
+                case "PID":
+                    sorted = ascending ? processes.OrderBy(p => p.ProcessId) : processes.OrderByDescending(p => p.ProcessId);
+                    break;
+                case "Name":
+                    sorted = ascending ? processes.OrderBy(p => p.Name) : processes.OrderByDescending(p => p.Name);
+                    break;
+                case "CPU":
+                    sorted = ascending ? processes.OrderBy(p => p.CpuPercentage) : processes.OrderByDescending(p => p.CpuPercentage);
+                    break;
+                case "MemoryPercent":
+                    sorted = ascending ? processes.OrderBy(p => p.MemoryPercentage) : processes.OrderByDescending(p => p.MemoryPercentage);
+                    break;
+                case "Memory":
+                    sorted = ascending ? processes.OrderBy(p => p.MemoryBytes) : processes.OrderByDescending(p => p.MemoryBytes);
+                    break;
+                case "Threads":
+                    sorted = ascending ? processes.OrderBy(p => p.ThreadCount) : processes.OrderByDescending(p => p.ThreadCount);
+                    break;
+                case "User":
+                    sorted = ascending ? processes.OrderBy(p => p.UserName) : processes.OrderByDescending(p => p.UserName);
+                    break;
+                default:
+                    sorted = processes.OrderByDescending(p => p.CpuPercentage);
+                    break;
+            }
+
+            return sorted.ToList();
+        }
+
+        private void SortHeader_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is string column)
+            {
+                // Toggle sort direction if same column, otherwise descending
+                if (_currentSortColumn == column)
+                {
+                    _sortAscending = !_sortAscending;
+                }
+                else
+                {
+                    _currentSortColumn = column;
+                    _sortAscending = false; // Default to descending for new column
+                }
+
+                // Update sort indicators
+                UpdateSortIndicators();
+
+                // Refresh UI
+                UpdateUI();
+            }
+        }
+
+        private void UpdateSortIndicators()
+        {
+            // Clear all indicators
+            PIDSortIcon.Text = "";
+            NameSortIcon.Text = "";
+            CPUSortIcon.Text = "";
+            MemoryPercentSortIcon.Text = "";
+            MemorySortIcon.Text = "";
+            ThreadsSortIcon.Text = "";
+            UserSortIcon.Text = "";
+
+            // Set the current sort indicator
+            string arrow = _sortAscending ? "▲" : "▼";
+            
+            switch (_currentSortColumn)
+            {
+                case "PID":
+                    PIDSortIcon.Text = arrow;
+                    break;
+                case "Name":
+                    NameSortIcon.Text = arrow;
+                    break;
+                case "CPU":
+                    CPUSortIcon.Text = arrow;
+                    break;
+                case "MemoryPercent":
+                    MemoryPercentSortIcon.Text = arrow;
+                    break;
+                case "Memory":
+                    MemorySortIcon.Text = arrow;
+                    break;
+                case "Threads":
+                    ThreadsSortIcon.Text = arrow;
+                    break;
+                case "User":
+                    UserSortIcon.Text = arrow;
+                    break;
+            }
         }
 
         private async void KillProcessButton_Click(object sender, RoutedEventArgs e)
@@ -242,12 +470,21 @@ namespace SystemResourceMonitor.Views
                 {
                     var process = System.Diagnostics.Process.GetProcessById(processId);
                     
+                    // Check if process has children
+                    var processInfo = _monitoringService?.CurrentMetrics?.Processes.FirstOrDefault(p => p.ProcessId == processId);
+                    var hasChildren = processInfo?.ChildProcesses != null && processInfo.ChildProcesses.Any();
+
+                    string contentMessage = hasChildren && processInfo?.ChildProcesses != null
+                        ? $"'{process.ProcessName}' (PID: {processId}) has {processInfo.ChildProcesses.Count} child process(es).\n\nDo you want to terminate this process and all its children?"
+                        : $"Are you sure you want to terminate '{process.ProcessName}' (PID: {processId})?";
+
                     // Create confirmation dialog
                     var dialog = new ContentDialog
                     {
                         Title = "Terminate Process",
-                        Content = $"Are you sure you want to terminate '{process.ProcessName}' (PID: {processId})?",
-                        PrimaryButtonText = "Terminate",
+                        Content = contentMessage,
+                        PrimaryButtonText = hasChildren ? "Terminate with Children" : "Terminate",
+                        SecondaryButtonText = hasChildren ? "Terminate Only Parent" : null,
                         CloseButtonText = "Cancel",
                         DefaultButton = ContentDialogButton.Close,
                         XamlRoot = this.XamlRoot
@@ -257,13 +494,40 @@ namespace SystemResourceMonitor.Views
 
                     if (result == ContentDialogResult.Primary)
                     {
-                        process.Kill();
-                        
+                        // Kill with children
+                        if (hasChildren)
+                        {
+                            KillProcessTree(processId);
+                        }
+                        else
+                        {
+                            process.Kill();
+                        }
+
                         // Show success message
                         var successDialog = new ContentDialog
                         {
                             Title = "Process Terminated",
-                            Content = $"Process '{process.ProcessName}' has been terminated successfully.",
+                            Content = hasChildren 
+                                ? $"Process '{process.ProcessName}' and its child processes have been terminated."
+                                : $"Process '{process.ProcessName}' has been terminated successfully.",
+                            CloseButtonText = "OK",
+                            XamlRoot = this.XamlRoot
+                        };
+                        await successDialog.ShowAsync();
+
+                        // Refresh the process list
+                        UpdateUI();
+                    }
+                    else if (result == ContentDialogResult.Secondary && hasChildren)
+                    {
+                        // Kill only parent
+                        process.Kill();
+
+                        var successDialog = new ContentDialog
+                        {
+                            Title = "Process Terminated",
+                            Content = $"Process '{process.ProcessName}' has been terminated (child processes remain running).",
                             CloseButtonText = "OK",
                             XamlRoot = this.XamlRoot
                         };
@@ -284,6 +548,184 @@ namespace SystemResourceMonitor.Views
                     };
                     await errorDialog.ShowAsync();
                 }
+            }
+        }
+
+        private void KillProcessTree(int processId)
+        {
+            try
+            {
+                var processInfo = _monitoringService?.CurrentMetrics?.Processes.FirstOrDefault(p => p.ProcessId == processId);
+                
+                // Recursively kill all children first
+                if (processInfo?.ChildProcesses != null)
+                {
+                    foreach (var child in processInfo.ChildProcesses)
+                    {
+                        KillProcessTree(child.ProcessId);
+                    }
+                }
+
+                // Then kill this process
+                try
+                {
+                    var proc = System.Diagnostics.Process.GetProcessById(processId);
+                    proc.Kill();
+                }
+                catch { }
+            }
+            catch { }
+        }
+
+        private async void AlertsButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_monitoringService?.CurrentMetrics == null) return;
+
+            var processes = _monitoringService.CurrentMetrics.Processes;
+            
+            // Find processes with high CPU or memory usage
+            var highCpuProcesses = processes.Where(p => p.CpuPercentage > 80).ToList();
+            var highMemoryProcesses = processes.Where(p => p.MemoryPercentage > 50).ToList();
+            var unhealthyProcesses = processes.Where(p => p.Health == "Unhealthy").ToList();
+
+            var alertContent = new StackPanel { Spacing = 10 };
+
+            if (highCpuProcesses.Any())
+            {
+                var cpuSection = new TextBlock
+                {
+                    Text = $"⚠️ High CPU Usage ({highCpuProcesses.Count} processes):",
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 245, 158, 11))
+                };
+                alertContent.Children.Add(cpuSection);
+
+                foreach (var p in highCpuProcesses.Take(5))
+                {
+                    var item = new TextBlock
+                    {
+                        Text = $"  • {p.Name} (PID {p.ProcessId}): {p.CpuPercentage:F1}% CPU",
+                        FontSize = 13
+                    };
+                    alertContent.Children.Add(item);
+                }
+            }
+
+            if (highMemoryProcesses.Any())
+            {
+                var memSection = new TextBlock
+                {
+                    Text = $"\n⚠️ High Memory Usage ({highMemoryProcesses.Count} processes):",
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 59, 130, 246))
+                };
+                alertContent.Children.Add(memSection);
+
+                foreach (var p in highMemoryProcesses.Take(5))
+                {
+                    var item = new TextBlock
+                    {
+                        Text = $"  • {p.Name} (PID {p.ProcessId}): {p.MemoryPercentage:F1}% ({p.MemoryMB:N0} MB)",
+                        FontSize = 13
+                    };
+                    alertContent.Children.Add(item);
+                }
+            }
+
+            if (!highCpuProcesses.Any() && !highMemoryProcesses.Any())
+            {
+                var noAlerts = new TextBlock
+                {
+                    Text = "✅ All processes are within normal resource usage.",
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129))
+                };
+                alertContent.Children.Add(noAlerts);
+            }
+
+            var dialog = new ContentDialog
+            {
+                Title = "Process Alerts",
+                Content = new ScrollViewer { Content = alertContent, MaxHeight = 400 },
+                CloseButtonText = "Close",
+                XamlRoot = this.XamlRoot
+            };
+
+            await dialog.ShowAsync();
+        }
+
+        private async void TemplatesButton_Click(object sender, RoutedEventArgs e)
+        {
+            var templateContent = new StackPanel { Spacing = 12 };
+
+            var intro = new TextBlock
+            {
+                Text = "Select a filter template:",
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            templateContent.Children.Add(intro);
+
+            // Template options
+            var templates = new List<(string Name, string Description)>
+            {
+                ("High CPU Processes", "Show only processes using >50% CPU"),
+                ("High Memory Processes", "Show only processes using >30% memory"),
+                ("System Processes", "Show only system-level processes"),
+                ("User Processes", "Show only user-owned processes"),
+                ("Processes with Children", "Show only parent processes"),
+                ("All Processes", "Clear filters and show all processes")
+            };
+
+            foreach (var template in templates)
+            {
+                var button = new Button
+                {
+                    Content = new StackPanel
+                    {
+                        Children =
+                        {
+                            new TextBlock { Text = template.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                            new TextBlock { Text = template.Description, FontSize = 12, Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150)) }
+                        }
+                    },
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Padding = new Thickness(12, 8, 12, 8),
+                    Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 249, 250, 251)),
+                    BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 226, 232, 240)),
+                    Tag = template.Name
+                };
+                button.Click += TemplateOption_Click;
+                templateContent.Children.Add(button);
+            }
+
+            var dialog = new ContentDialog
+            {
+                Title = "Process Filter Templates",
+                Content = new ScrollViewer { Content = templateContent, MaxHeight = 500 },
+                CloseButtonText = "Cancel",
+                XamlRoot = this.XamlRoot
+            };
+
+            await dialog.ShowAsync();
+        }
+
+        private void TemplateOption_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is string templateName)
+            {
+                // For now, just show a message. In a full implementation, you'd filter the process list
+                var message = $"Template '{templateName}' would filter the process list accordingly.\n\n(Full filtering implementation can be added based on requirements)";
+                
+                var dialog = new ContentDialog
+                {
+                    Title = "Template Selected",
+                    Content = message,
+                    CloseButtonText = "OK",
+                    XamlRoot = this.XamlRoot
+                };
+
+                _ = dialog.ShowAsync();
             }
         }
     }

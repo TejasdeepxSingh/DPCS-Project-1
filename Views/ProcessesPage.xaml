@@ -46,10 +46,10 @@
                         </TextBox>
                         
                         <!-- Process Count -->
-                        <TextBlock Grid.Column="1" Text="42 of 42 processes" FontSize="14" Foreground="#718096" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        <TextBlock x:Name="ProcessCountText" Grid.Column="1" Text="0 of 0 processes" FontSize="14" Foreground="#718096" VerticalAlignment="Center" Margin="16,0,0,0"/>
                         
                         <!-- Templates Button -->
-                        <Button Grid.Column="2" Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,8" CornerRadius="8" Margin="0,0,8,0">
+                        <Button x:Name="TemplatesButton" Grid.Column="2" Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,8" CornerRadius="8" Margin="0,0,8,0" Click="TemplatesButton_Click">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8D4;" FontSize="14" Foreground="#718096"/>
                                 <TextBlock Text="Templates" FontSize="14" Foreground="#718096"/>
@@ -57,7 +57,7 @@
                         </Button>
                         
                         <!-- Alerts Button -->
-                        <Button Grid.Column="3" Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,8" CornerRadius="8">
+                        <Button x:Name="AlertsButton" Grid.Column="3" Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,8" CornerRadius="8" Click="AlertsButton_Click">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEA8F;" FontSize="14" Foreground="#718096"/>
                                 <TextBlock Text="Alerts" FontSize="14" Foreground="#718096"/>
@@ -113,15 +113,58 @@
                             <ColumnDefinition Width="60"/>
                         </Grid.ColumnDefinitions>
                         
-                        <TextBlock Grid.Column="0" Text="PID" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                        <TextBlock Grid.Column="1" Text="Process Name" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                        <TextBlock Grid.Column="2" Text="CPU %" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="3" Text="Memory %" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="4" Text="Memory" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="5" Text="Threads" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
+                        <Button x:Name="SortByPID" Grid.Column="0" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="SortHeader_Click" Tag="PID">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="PID" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                <TextBlock x:Name="PIDSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                            </StackPanel>
+                        </Button>
+                        
+                        <Button x:Name="SortByName" Grid.Column="1" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="SortHeader_Click" Tag="Name">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="Process Name" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                <TextBlock x:Name="NameSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                            </StackPanel>
+                        </Button>
+                        
+                        <Button x:Name="SortByCPU" Grid.Column="2" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="CPU">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="CPU %" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                <TextBlock x:Name="CPUSortIcon" Text="▼" FontSize="10" Foreground="#718096"/>
+                            </StackPanel>
+                        </Button>
+                        
+                        <Button x:Name="SortByMemoryPercent" Grid.Column="3" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="MemoryPercent">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="Memory %" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                <TextBlock x:Name="MemoryPercentSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                            </StackPanel>
+                        </Button>
+                        
+                        <Button x:Name="SortByMemory" Grid.Column="4" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="Memory">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="Memory" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                <TextBlock x:Name="MemorySortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                            </StackPanel>
+                        </Button>
+                        
+                        <Button x:Name="SortByThreads" Grid.Column="5" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="SortHeader_Click" Tag="Threads">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="Threads" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                <TextBlock x:Name="ThreadsSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                            </StackPanel>
+                        </Button>
+                        
                         <TextBlock Grid.Column="6" Text="Status" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
                         <TextBlock Grid.Column="7" Text="Health" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                        <TextBlock Grid.Column="8" Text="User" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
+                        
+                        <Button x:Name="SortByUser" Grid.Column="8" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="SortHeader_Click" Tag="User">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="User" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                <TextBlock x:Name="UserSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                            </StackPanel>
+                        </Button>
+                        
                         <TextBlock Grid.Column="9" Text="Actions" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
                     </Grid>
                     
