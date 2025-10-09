@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Page
+    x:Class="SystemResourceMonitor.Views.CpuMemoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+    
+    <ScrollViewer>
+        <StackPanel Padding="0,0,0,20">
+            <!-- Main Charts Grid -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                
+                <!-- CPU Usage Chart -->
+                <Border Grid.Column="0" Background="White" CornerRadius="12" Padding="24" Margin="0,0,8,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#DBEAFE" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="20" Foreground="#3B82F6"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="CPU Usage" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="Overall processor utilization" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+                        
+                        <TextBlock Text="14.2%" FontSize="48" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,12"/>
+                        <Canvas x:Name="CpuChart" Height="200" Margin="0,0,0,16"/>
+                        
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock Text="3.60 GHz" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Processes" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock Text="156" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                
+                <!-- Memory Usage Chart -->
+                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#D1FAE5" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="20" Foreground="#10B981"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Memory" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="RAM utilization" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+                        
+                        <TextBlock Text="6.2 GB / 16.0 GB" FontSize="28" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,12"/>
+                        <Canvas x:Name="MemoryChart" Height="200" Margin="0,0,0,16"/>
+                        
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Available" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock Text="9.8 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Cached" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock Text="2.4 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            
+            <!-- Per-Core CPU Usage -->
+            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="CPU Cores" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,20"/>
+                    
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- Core 0-3 -->
+                        <Border Grid.Row="0" Grid.Column="0" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 0" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="12%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="12" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <Border Grid.Row="0" Grid.Column="1" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 1" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="18%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="18" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <Border Grid.Row="0" Grid.Column="2" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 2" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="15%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="15" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <Border Grid.Row="0" Grid.Column="3" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 3" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="10%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="10" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <!-- Core 4-7 -->
+                        <Border Grid.Row="1" Grid.Column="0" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="Core 4" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="14%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="14" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <Border Grid.Row="1" Grid.Column="1" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="Core 5" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="16%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="16" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <Border Grid.Row="1" Grid.Column="2" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="Core 6" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="13%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="13" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                        
+                        <Border Grid.Row="1" Grid.Column="3" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Core 7" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock Text="11%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar Value="11" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            
+            <!-- Memory Breakdown -->
+            <Border Background="White" CornerRadius="12" Padding="24">
+                <StackPanel>
+                    <TextBlock Text="Memory Breakdown" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,20"/>
+                    
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="In Use" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
+                            <ProgressBar Value="39" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Height="8"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="6.2 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    </Grid>
+                    
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Available" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
+                            <ProgressBar Value="61" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="8"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="9.8 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    </Grid>
+                    
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Cached" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
+                            <ProgressBar Value="15" Maximum="100" Foreground="#8B5CF6" Background="#E2E8F0" Height="8"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="2.4 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

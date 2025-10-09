@@ -9,364 +9,87 @@
     mc:Ignorable="d"
     Background="#F5F6F9">
     
-    <ScrollViewer>
-        <StackPanel Padding="20">
-            <!-- Header -->
-            <Grid Height="80" Background="White" Padding="24,0" Margin="0,0,0,20" CornerRadius="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                
-                <!-- Logo and Title -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="#3B82F6" Width="40" Height="40" CornerRadius="8" Margin="0,0,12,0">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7F8;" Foreground="White" FontSize="20"/>
-                    </Border>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="System Resource Monitor" FontSize="20" FontWeight="Bold" Foreground="#2D3748"/>
-                        <TextBlock Text="Real-time performance monitoring" FontSize="12" Foreground="#718096"/>
-                    </StackPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Height="80" Background="White" Padding="24,0" Margin="20,20,20,0" CornerRadius="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            
+            <!-- Logo and Title -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Background="#3B82F6" Width="40" Height="40" CornerRadius="8" Margin="0,0,12,0">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7F8;" Foreground="White" FontSize="20"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="System Resource Monitor" FontSize="20" FontWeight="Bold" Foreground="#2D3748"/>
+                    <TextBlock Text="Real-time performance monitoring" FontSize="12" Foreground="#718096"/>
                 </StackPanel>
-                
-                <!-- Live and Settings Buttons -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
-                    <Border Background="#E6F7ED" CornerRadius="12" Padding="12,6">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Ellipse Width="8" Height="8" Fill="#10B981"/>
-                            <TextBlock Text="Live" FontSize="12" FontWeight="Medium" Foreground="#10B981"/>
-                        </StackPanel>
-                    </Border>
-                    <Button Background="Transparent" Padding="12">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE713;" FontSize="16" Foreground="#718096"/>
-                            <TextBlock Text="Settings" FontSize="14" Foreground="#718096"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
+            </StackPanel>
+            
+            <!-- Live and Settings Buttons -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                <Border Background="#E6F7ED" CornerRadius="12" Padding="12,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="8" Height="8" Fill="#10B981"/>
+                        <TextBlock Text="Live" FontSize="12" FontWeight="Medium" Foreground="#10B981"/>
+                    </StackPanel>
+                </Border>
+                <Button Background="Transparent" Padding="12" PointerPressed="SettingsButton_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE713;" FontSize="16" Foreground="#718096"/>
+                        <TextBlock Text="Settings" FontSize="14" Foreground="#718096"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
 
-            <!-- Navigation Tabs -->
-            <Grid Background="White" Padding="24,0" Margin="0,0,0,20" CornerRadius="12" Height="60">
-                <StackPanel Orientation="Horizontal" Spacing="32" VerticalAlignment="Center">
-                    <!-- Overview Tab (Active) -->
-                    <Border BorderBrush="#3B82F6" BorderThickness="0,0,0,2" Padding="0,0,0,4">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE9D9;" FontSize="16" Foreground="#3B82F6"/>
-                            <TextBlock Text="Overview" FontSize="14" FontWeight="SemiBold" Foreground="#3B82F6"/>
-                        </StackPanel>
-                    </Border>
-                    
-                    <!-- CPU & Memory Tab -->
+        <!-- Navigation Tabs -->
+        <Grid Grid.Row="1" Background="White" Padding="24,0" Margin="20,20,20,20" CornerRadius="12" Height="60">
+            <StackPanel Orientation="Horizontal" Spacing="32" VerticalAlignment="Center">
+                <!-- Overview Tab (Active) -->
+                <Border x:Name="OverviewTabBorder" BorderBrush="#3B82F6" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="OverviewTab_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="16" Foreground="#718096"/>
-                        <TextBlock Text="CPU &amp; Memory" FontSize="14" Foreground="#718096"/>
+                        <FontIcon x:Name="OverviewTabIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE9D9;" FontSize="16" Foreground="#3B82F6"/>
+                        <TextBlock x:Name="OverviewTabText" Text="Overview" FontSize="14" FontWeight="SemiBold" Foreground="#3B82F6"/>
                     </StackPanel>
-                    
-                    <!-- Disk & Network Tab -->
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEDA2;" FontSize="16" Foreground="#718096"/>
-                        <TextBlock Text="Disk &amp; Network" FontSize="14" Foreground="#718096"/>
-                    </StackPanel>
-                    
-                    <!-- Processes Tab -->
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE9F5;" FontSize="16" Foreground="#718096"/>
-                        <TextBlock Text="Processes" FontSize="14" Foreground="#718096"/>
-                    </StackPanel>
-                </StackPanel>
-            </Grid>
-
-            <!-- Metric Cards Grid -->
-            <Grid Margin="0,0,0,20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+                </Border>
                 
-                <!-- CPU Usage Card -->
-                <Border Grid.Column="0" Background="White" CornerRadius="12" Padding="20" Margin="0,0,8,0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        
-                        <!-- Header with Icon and Label -->
-                        <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <TextBlock Text="CPU Usage" FontSize="12" Foreground="#718096" VerticalAlignment="Center"/>
-                            <Border Background="#FEE2E2" Width="32" Height="32" CornerRadius="8" HorizontalAlignment="Right">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="16" Foreground="#EF4444"/>
-                            </Border>
-                        </Grid>
-                        
-                        <!-- Value and Status -->
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="14.0%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
-                            </Border>
-                        </StackPanel>
-                        
-                        <!-- Progress Bar -->
-                        <ProgressBar Grid.Row="2" Value="14" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
-                        
-                        <!-- Details -->
-                        <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="156 processes" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="2834 threads" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <!-- Sparkline Chart -->
-                        <Canvas Grid.Row="4" x:Name="CpuSparkline" Height="60"/>
-                    </Grid>
+                <!-- CPU & Memory Tab -->
+                <Border x:Name="CpuMemoryTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="CpuMemoryTab_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon x:Name="CpuMemoryTabIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="16" Foreground="#718096"/>
+                        <TextBlock x:Name="CpuMemoryTabText" Text="CPU &amp; Memory" FontSize="14" Foreground="#718096"/>
+                    </StackPanel>
                 </Border>
-
-                <!-- Memory Card -->
-                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="20" Margin="0,0,8,0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        
-                        <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <TextBlock Text="Memory" FontSize="12" Foreground="#718096" VerticalAlignment="Center"/>
-                            <Border Background="#D1FAE5" Width="32" Height="32" CornerRadius="8" HorizontalAlignment="Right">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="16" Foreground="#10B981"/>
-                            </Border>
-                        </Grid>
-                        
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="6.2 GB" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
-                            </Border>
-                        </StackPanel>
-                        
-                        <ProgressBar Grid.Row="2" Value="39" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
-                        
-                        <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="9.8 GB free" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="16.0 GB total" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Canvas Grid.Row="4" x:Name="MemorySparkline" Height="60"/>
-                    </Grid>
-                </Border>
-
-                <!-- Disk Activity Card -->
-                <Border Grid.Column="2" Background="White" CornerRadius="12" Padding="20" Margin="0,0,8,0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        
-                        <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <TextBlock Text="Disk Activity" FontSize="12" Foreground="#718096" VerticalAlignment="Center"/>
-                            <Border Background="#FEF3C7" Width="32" Height="32" CornerRadius="8" HorizontalAlignment="Right">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEDA2;" FontSize="16" Foreground="#F59E0B"/>
-                            </Border>
-                        </Grid>
-                        
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="23.5%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#FEE2E2" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="High" FontSize="11" FontWeight="Medium" Foreground="#EF4444"/>
-                            </Border>
-                        </StackPanel>
-                        
-                        <ProgressBar Grid.Row="2" Value="24" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
-                        
-                        <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="R: 45.2 MB/s" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="W: 23.1 MB/s" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Canvas Grid.Row="4" x:Name="DiskSparkline" Height="60"/>
-                    </Grid>
-                </Border>
-
-                <!-- Network Card -->
-                <Border Grid.Column="3" Background="White" CornerRadius="12" Padding="20">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        
-                        <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <TextBlock Text="Network" FontSize="12" Foreground="#718096" VerticalAlignment="Center"/>
-                            <Border Background="#EDE9FE" Width="32" Height="32" CornerRadius="8" HorizontalAlignment="Right">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE968;" FontSize="16" Foreground="#8B5CF6"/>
-                            </Border>
-                        </Grid>
-                        
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="4.7%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
-                            </Border>
-                        </StackPanel>
-                        
-                        <ProgressBar Grid.Row="2" Value="5" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
-                        
-                        <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="↓ 1.2 Mbps" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="↑ 8.4 Mbps" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Canvas Grid.Row="4" x:Name="NetworkSparkline" Height="60"/>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- Information Panels Grid -->
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
                 
-                <!-- System Information Panel -->
-                <Border Grid.Column="0" Background="White" CornerRadius="12" Padding="20" Margin="0,0,8,0">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
-                            <Border Background="#DBEAFE" Width="32" Height="32" CornerRadius="8">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7F8;" FontSize="16" Foreground="#3B82F6"/>
-                            </Border>
-                            <TextBlock Text="System Information" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Computer Name" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="DESKTOP-ABC123" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Operating System" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="Windows 11 Pro" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Processor" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="Intel i7-12700K" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Physical Memory" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="16.0 GB" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid>
-                            <TextBlock Text="System Uptime" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="1 day, 4:32:15" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
+                <!-- Disk & Network Tab -->
+                <Border x:Name="DiskNetworkTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="DiskNetworkTab_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon x:Name="DiskNetworkTabIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xEDA2;" FontSize="16" Foreground="#718096"/>
+                        <TextBlock x:Name="DiskNetworkTabText" Text="Disk &amp; Network" FontSize="14" Foreground="#718096"/>
                     </StackPanel>
                 </Border>
+                
+                <!-- Processes Tab -->
+                <Border x:Name="ProcessesTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="ProcessesTab_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon x:Name="ProcessesTabIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE9F5;" FontSize="16" Foreground="#718096"/>
+                        <TextBlock x:Name="ProcessesTabText" Text="Processes" FontSize="14" Foreground="#718096"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
 
-                <!-- Resource Summary Panel -->
-                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="20" Margin="0,0,8,0">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
-                            <Border Background="#D1FAE5" Width="32" Height="32" CornerRadius="8">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8F1;" FontSize="16" Foreground="#10B981"/>
-                            </Border>
-                            <TextBlock Text="Resource Summary" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Total Processes" FontSize="14" Foreground="#718096"/>
-                            <Border Background="#DBEAFE" CornerRadius="12" Padding="8,4" HorizontalAlignment="Right">
-                                <TextBlock Text="156" FontSize="14" FontWeight="SemiBold" Foreground="#3B82F6"/>
-                            </Border>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Total Threads" FontSize="14" Foreground="#718096"/>
-                            <Border Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Right">
-                                <TextBlock Text="2834" FontSize="14" FontWeight="SemiBold" Foreground="#10B981"/>
-                            </Border>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Total Handles" FontSize="14" Foreground="#718096"/>
-                            <Border Background="#EDE9FE" CornerRadius="12" Padding="8,4" HorizontalAlignment="Right">
-                                <TextBlock Text="45,672" FontSize="14" FontWeight="SemiBold" Foreground="#8B5CF6"/>
-                            </Border>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Cached Memory" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="2.4 GB" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid>
-                            <TextBlock Text="Disk Queue" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="0.02" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- Performance Stats Panel -->
-                <Border Grid.Column="2" Background="White" CornerRadius="12" Padding="20">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
-                            <Border Background="#FEF3C7" Width="32" Height="32" CornerRadius="8">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE9D9;" FontSize="16" Foreground="#F59E0B"/>
-                            </Border>
-                            <TextBlock Text="Performance Stats" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="CPU Frequency" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="3600 MHz" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Commit Charge" FontSize="14" Foreground="#718096"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <TextBlock Text="8.2 GB " FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
-                                <TextBlock Text="of 32.7 GB" FontSize="14" Foreground="#718096"/>
-                            </StackPanel>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Disk Active Time" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="8.4%" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Network Bandwidth" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="1000 Mbps" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
-                        </Grid>
-                        
-                        <Grid>
-                            <TextBlock Text="Active Connections" FontSize="14" Foreground="#718096"/>
-                            <Border Background="#EDE9FE" CornerRadius="12" Padding="8,4" HorizontalAlignment="Right">
-                                <TextBlock Text="67" FontSize="14" FontWeight="SemiBold" Foreground="#8B5CF6"/>
-                            </Border>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </Grid>
-        </StackPanel>
-    </ScrollViewer>
+        <!-- Content Frame -->
+        <Frame x:Name="ContentFrame" Grid.Row="2" Margin="20,0,20,20"/>
+    </Grid>
 </Page>

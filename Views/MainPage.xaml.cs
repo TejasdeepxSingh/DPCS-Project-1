@@ -1,25 +1,16 @@
 using Microsoft.UI;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
-using Windows.Foundation;
-using Windows.UI;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace SystemResourceMonitor.Views
 {
-    /// <summary>
-    /// Overview page displaying system resource metrics with sparkline charts
-    /// </summary>
-    public partial class MainPage : Page
+    public sealed partial class MainPage : Page
     {
-        private Random _random = new Random();
-        private List<double> _cpuData = new List<double>();
-        private List<double> _memoryData = new List<double>();
-        private List<double> _diskData = new List<double>();
-        private List<double> _networkData = new List<double>();
+        private readonly SolidColorBrush _activeColor = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 59, 130, 246)); // #3B82F6
+        private readonly SolidColorBrush _inactiveColor = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150)); // #718096
+        private readonly SolidColorBrush _transparentBrush = new SolidColorBrush(Colors.Transparent);
 
         public MainPage()
         {
@@ -27,100 +18,79 @@ namespace SystemResourceMonitor.Views
             this.Loaded += MainPage_Loaded;
         }
 
-        private void MainPage_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        private void MainPage_Loaded(object sender, RoutedEventArgs e)
         {
-            // Initialize mock data
-            InitializeMockData();
-            
-            // Draw sparkline charts
-            DrawSparkline(CpuSparkline, _cpuData, Color.FromArgb(255, 59, 130, 246)); // Blue
-            DrawSparkline(MemorySparkline, _memoryData, Color.FromArgb(255, 16, 185, 129)); // Green
-            DrawSparkline(DiskSparkline, _diskData, Color.FromArgb(255, 245, 158, 11)); // Orange
-            DrawSparkline(NetworkSparkline, _networkData, Color.FromArgb(255, 139, 92, 246)); // Purple
+            // Navigate to Overview page by default
+            ContentFrame.Navigate(typeof(OverviewPage));
         }
 
-        private void InitializeMockData()
+        private void OverviewTab_Click(object sender, PointerRoutedEventArgs e)
         {
-            // Generate 50 mock data points for each metric
-            for (int i = 0; i < 50; i++)
-            {
-                _cpuData.Add(10 + _random.NextDouble() * 15); // 10-25% range
-                _memoryData.Add(35 + _random.NextDouble() * 10); // 35-45% range
-                _diskData.Add(15 + _random.NextDouble() * 20); // 15-35% range
-                _networkData.Add(2 + _random.NextDouble() * 8); // 2-10% range
-            }
+            ContentFrame.Navigate(typeof(OverviewPage));
+            SetActiveTab(OverviewTabBorder, OverviewTabIcon, OverviewTabText);
         }
 
-        private void DrawSparkline(Canvas canvas, List<double> data, Color lineColor)
+        private void CpuMemoryTab_Click(object sender, PointerRoutedEventArgs e)
         {
-            if (canvas == null || !data.Any()) return;
+            ContentFrame.Navigate(typeof(CpuMemoryPage));
+            SetActiveTab(CpuMemoryTabBorder, CpuMemoryTabIcon, CpuMemoryTabText);
+        }
 
-            canvas.Children.Clear();
+        private void DiskNetworkTab_Click(object sender, PointerRoutedEventArgs e)
+        {
+            ContentFrame.Navigate(typeof(DiskNetworkPage));
+            SetActiveTab(DiskNetworkTabBorder, DiskNetworkTabIcon, DiskNetworkTabText);
+        }
 
-            double width = canvas.ActualWidth;
-            double height = canvas.ActualHeight;
+        private void ProcessesTab_Click(object sender, PointerRoutedEventArgs e)
+        {
+            ContentFrame.Navigate(typeof(ProcessesPage));
+            SetActiveTab(ProcessesTabBorder, ProcessesTabIcon, ProcessesTabText);
+        }
 
-            // Use fallback dimensions if ActualWidth/Height is 0 (not yet rendered)
-            if (width == 0) width = 250;
-            if (height == 0) height = 60;
+        private void SettingsButton_Click(object sender, PointerRoutedEventArgs e)
+        {
+            ContentFrame.Navigate(typeof(SettingsPage));
+            ResetAllTabs();
+        }
 
-            double maxValue = data.Max();
-            double minValue = data.Min();
-            double range = maxValue - minValue;
-            if (range == 0) range = 1; // Avoid division by zero
+        private void SetActiveTab(Border activeBorder, FontIcon activeIcon, TextBlock activeText)
+        {
+            // Reset all tabs first
+            ResetAllTabs();
 
-            double xStep = width / (data.Count - 1);
+            // Set active tab styling
+            activeBorder.BorderBrush = _activeColor;
+            activeIcon.Foreground = _activeColor;
+            activeText.Foreground = _activeColor;
+            activeText.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        }
 
-            // Create gradient fill
-            var gradientStops = new GradientStopCollection
-            {
-                new GradientStop { Color = Color.FromArgb(60, lineColor.R, lineColor.G, lineColor.B), Offset = 0 },
-                new GradientStop { Color = Color.FromArgb(0, lineColor.R, lineColor.G, lineColor.B), Offset = 1 }
-            };
+        private void ResetAllTabs()
+        {
+            // Overview Tab
+            OverviewTabBorder.BorderBrush = _transparentBrush;
+            OverviewTabIcon.Foreground = _inactiveColor;
+            OverviewTabText.Foreground = _inactiveColor;
+            OverviewTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
 
-            var gradientBrush = new LinearGradientBrush
-            {
-                GradientStops = gradientStops,
-                StartPoint = new Point(0, 0),
-                EndPoint = new Point(0, 1)
-            };
+            // CPU & Memory Tab
+            CpuMemoryTabBorder.BorderBrush = _transparentBrush;
+            CpuMemoryTabIcon.Foreground = _inactiveColor;
+            CpuMemoryTabText.Foreground = _inactiveColor;
+            CpuMemoryTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
 
-            // Create points for the line and polygon (for fill)
-            var linePoints = new PointCollection();
-            var fillPoints = new PointCollection();
+            // Disk & Network Tab
+            DiskNetworkTabBorder.BorderBrush = _transparentBrush;
+            DiskNetworkTabIcon.Foreground = _inactiveColor;
+            DiskNetworkTabText.Foreground = _inactiveColor;
+            DiskNetworkTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
 
-            for (int i = 0; i < data.Count; i++)
-            {
-                double x = i * xStep;
-                double normalizedValue = (data[i] - minValue) / range;
-                double y = height - (normalizedValue * height);
-
-                linePoints.Add(new Point(x, y));
-                fillPoints.Add(new Point(x, y));
-            }
-
-            // Add bottom corners to complete the fill polygon
-            fillPoints.Add(new Point(width, height));
-            fillPoints.Add(new Point(0, height));
-
-            // Draw fill
-            var fillPolygon = new Polygon
-            {
-                Points = fillPoints,
-                Fill = gradientBrush
-            };
-            canvas.Children.Add(fillPolygon);
-
-            // Draw line
-            var polyline = new Polyline
-            {
-                Points = linePoints,
-                Stroke = new SolidColorBrush(lineColor),
-                StrokeThickness = 2,
-                StrokeLineJoin = PenLineJoin.Round
-            };
-            canvas.Children.Add(polyline);
+            // Processes Tab
+            ProcessesTabBorder.BorderBrush = _transparentBrush;
+            ProcessesTabIcon.Foreground = _inactiveColor;
+            ProcessesTabText.Foreground = _inactiveColor;
+            ProcessesTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
         }
     }
 }
-
