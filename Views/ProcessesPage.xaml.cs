@@ -211,22 +211,79 @@ namespace SystemResourceMonitor.Views
                 Grid.SetColumn(userText, 8);
                 grid.Children.Add(userText);
 
-                // Actions (ellipsis button)
+                // Actions (kill button)
                 var actionsButton = new Button
                 {
-                    Content = "⋮",
-                    Background = new SolidColorBrush(Colors.Transparent),
+                    Content = "×",
+                    Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 239, 68, 68)),
+                    Foreground = new SolidColorBrush(Colors.White),
                     BorderThickness = new Thickness(0),
-                    FontSize = 18,
-                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150)),
+                    FontSize = 20,
+                    FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                     HorizontalAlignment = HorizontalAlignment.Center,
-                    Padding = new Thickness(8, 0, 8, 0)
+                    Padding = new Thickness(10, 2, 10, 2),
+                    CornerRadius = new CornerRadius(4),
+                    Tag = process.ProcessId // Store PID in Tag
                 };
+                actionsButton.Click += KillProcessButton_Click;
                 Grid.SetColumn(actionsButton, 9);
                 grid.Children.Add(actionsButton);
 
                 border.Child = grid;
                 ProcessRowsContainer.Children.Add(border);
+            }
+        }
+
+        private async void KillProcessButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is int processId)
+            {
+                try
+                {
+                    var process = System.Diagnostics.Process.GetProcessById(processId);
+                    
+                    // Create confirmation dialog
+                    var dialog = new ContentDialog
+                    {
+                        Title = "Terminate Process",
+                        Content = $"Are you sure you want to terminate '{process.ProcessName}' (PID: {processId})?",
+                        PrimaryButtonText = "Terminate",
+                        CloseButtonText = "Cancel",
+                        DefaultButton = ContentDialogButton.Close,
+                        XamlRoot = this.XamlRoot
+                    };
+
+                    var result = await dialog.ShowAsync();
+
+                    if (result == ContentDialogResult.Primary)
+                    {
+                        process.Kill();
+                        
+                        // Show success message
+                        var successDialog = new ContentDialog
+                        {
+                            Title = "Process Terminated",
+                            Content = $"Process '{process.ProcessName}' has been terminated successfully.",
+                            CloseButtonText = "OK",
+                            XamlRoot = this.XamlRoot
+                        };
+                        await successDialog.ShowAsync();
+
+                        // Refresh the process list
+                        UpdateUI();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    var errorDialog = new ContentDialog
+                    {
+                        Title = "Error",
+                        Content = $"Failed to terminate process: {ex.Message}",
+                        CloseButtonText = "OK",
+                        XamlRoot = this.XamlRoot
+                    };
+                    await errorDialog.ShowAsync();
+                }
             }
         }
     }

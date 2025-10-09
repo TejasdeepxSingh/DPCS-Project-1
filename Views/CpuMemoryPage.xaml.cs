@@ -1,7 +1,14 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
+using Microsoft.UI;
+using Windows.UI;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
+using Windows.Foundation;
 using SystemResourceMonitor.Services;
 
 namespace SystemResourceMonitor.Views
@@ -102,6 +109,74 @@ namespace SystemResourceMonitor.Views
 
             MemoryCachedValue.Text = $"{metrics.Memory.CachedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
             MemoryCachedProgressBar.Value = cachedPercent;
+
+            // Draw charts
+            DrawSparkline(CpuChart, metrics.CpuHistory, Color.FromArgb(255, 59, 130, 246));
+            DrawSparkline(MemoryChart, metrics.MemoryHistory, Color.FromArgb(255, 16, 185, 129));
+        }
+
+        private void DrawSparkline(Canvas canvas, List<double> data, Color lineColor)
+        {
+            if (data == null || data.Count < 2) return;
+
+            canvas.Children.Clear();
+
+            double width = canvas.ActualWidth;
+            double height = canvas.ActualHeight;
+
+            if (width == 0) width = 250;
+            if (height == 0) height = 200;
+
+            double maxValue = data.Max();
+            double minValue = data.Min();
+            double range = maxValue - minValue;
+            if (range == 0) range = 1;
+
+            double xStep = width / (data.Count - 1);
+
+            var gradientStops = new GradientStopCollection
+            {
+                new GradientStop { Color = Color.FromArgb(60, lineColor.R, lineColor.G, lineColor.B), Offset = 0 },
+                new GradientStop { Color = Color.FromArgb(0, lineColor.R, lineColor.G, lineColor.B), Offset = 1 }
+            };
+
+            var gradientBrush = new LinearGradientBrush
+            {
+                GradientStops = gradientStops,
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(0, 1)
+            };
+
+            var linePoints = new PointCollection();
+            var fillPoints = new PointCollection();
+
+            for (int i = 0; i < data.Count; i++)
+            {
+                double x = i * xStep;
+                double normalizedValue = (data[i] - minValue) / range;
+                double y = height - (normalizedValue * height);
+
+                linePoints.Add(new Point(x, y));
+                fillPoints.Add(new Point(x, y));
+            }
+
+            fillPoints.Add(new Point(width, height));
+            fillPoints.Add(new Point(0, height));
+
+            var fillPolygon = new Polygon
+            {
+                Points = fillPoints,
+                Fill = gradientBrush
+            };
+            canvas.Children.Add(fillPolygon);
+
+            var polyline = new Polyline
+            {
+                Points = linePoints,
+                Stroke = new SolidColorBrush(lineColor),
+                StrokeThickness = 2
+            };
+            canvas.Children.Add(polyline);
         }
     }
 }

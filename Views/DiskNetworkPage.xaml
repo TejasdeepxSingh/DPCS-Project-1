@@ -30,7 +30,7 @@
                         </StackPanel>
                         
                         <TextBlock x:Name="DiskActivityValue" Text="23.5%" FontSize="48" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,12"/>
-                        <Canvas Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+                        <Canvas x:Name="DiskChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
                         
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -63,7 +63,7 @@
                         </StackPanel>
                         
                         <TextBlock x:Name="NetworkActivityValue" Text="4.7 Mbps" FontSize="48" FontWeight="Bold" Foreground="#8B5CF6" Margin="0,0,0,12"/>
-                        <Canvas Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+                        <Canvas x:Name="NetworkChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
                         
                         <Grid>
                             <Grid.ColumnDefinitions>
