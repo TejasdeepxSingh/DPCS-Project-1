@@ -10,21 +10,59 @@
     
     <ScrollViewer>
         <StackPanel Padding="0,0,0,20">
+            <!-- Header -->
+            <Grid Margin="0,0,0,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Settings" FontSize="28" FontWeight="Bold" Foreground="#2D3748" Margin="0,0,0,4"/>
+                    <TextBlock Text="Configure your system resource monitor preferences" FontSize="14" Foreground="#718096"/>
+                </StackPanel>
+                
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Button Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,8" CornerRadius="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE777;" FontSize="14" Foreground="#718096"/>
+                            <TextBlock Text="Export" FontSize="14" Foreground="#718096"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12,8" CornerRadius="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE895;" FontSize="14" Foreground="#718096"/>
+                            <TextBlock Text="Reset" FontSize="14" Foreground="#718096"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            
             <!-- General Settings -->
-            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20">
+            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20" BorderBrush="#E2E8F0" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="General" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,20"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
+                        <Border Background="#DBEAFE" Width="40" Height="40" CornerRadius="10">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE713;" FontSize="20" Foreground="#3B82F6"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="General" FontSize="20" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            <TextBlock Text="Basic application settings" FontSize="12" Foreground="#718096"/>
+                        </StackPanel>
+                    </StackPanel>
                     
-                    <Grid Margin="0,0,0,20">
+                    <!-- Update Interval -->
+                    <Grid Margin="0,0,0,24">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="200"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Update Interval" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,4"/>
-                            <TextBlock Text="How often to refresh the data" FontSize="12" Foreground="#718096"/>
+                            <TextBlock Text="Refresh Interval" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="How often to update system metrics" FontSize="13" Foreground="#718096"/>
                         </StackPanel>
-                        <ComboBox Grid.Column="1" SelectedIndex="1" Width="120" VerticalAlignment="Center">
+                        <ComboBox Grid.Column="1" SelectedIndex="1" VerticalAlignment="Center">
+                            <ComboBoxItem Content="500 milliseconds"/>
                             <ComboBoxItem Content="1 second"/>
                             <ComboBoxItem Content="2 seconds"/>
                             <ComboBoxItem Content="5 seconds"/>
@@ -32,58 +70,371 @@
                         </ComboBox>
                     </Grid>
                     
+                    <!-- Auto-start -->
+                    <Grid Margin="0,0,0,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Start with Windows" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Launch automatically when Windows starts" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="False" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- Start Minimized -->
+                    <Grid Margin="0,0,0,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Start Minimized to Tray" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Launch minimized to system tray" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="False" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- Always on Top -->
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Auto-start with Windows" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,4"/>
-                            <TextBlock Text="Launch automatically when Windows starts" FontSize="12" Foreground="#718096"/>
+                            <TextBlock Text="Always on Top" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Keep window above other applications" FontSize="13" Foreground="#718096"/>
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsOn="True" VerticalAlignment="Center"/>
+                        <ToggleSwitch Grid.Column="1" IsOn="False" VerticalAlignment="Center"/>
                     </Grid>
                 </StackPanel>
             </Border>
             
             <!-- Appearance Settings -->
-            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20">
+            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20" BorderBrush="#E2E8F0" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Appearance" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,20"/>
-                    
-                    <StackPanel Spacing="12">
-                        <RadioButton Content="Light" IsChecked="True" GroupName="Theme"/>
-                        <RadioButton Content="Dark" GroupName="Theme"/>
-                        <RadioButton Content="Use system setting" GroupName="Theme"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
+                        <Border Background="#EDE9FE" Width="40" Height="40" CornerRadius="10">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE771;" FontSize="20" Foreground="#8B5CF6"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Appearance" FontSize="20" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            <TextBlock Text="Visual preferences and theme" FontSize="12" Foreground="#718096"/>
+                        </StackPanel>
                     </StackPanel>
+                    
+                    <!-- Theme Selection -->
+                    <TextBlock Text="Theme" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
+                    <StackPanel Spacing="12" Margin="0,0,0,24">
+                        <RadioButton IsChecked="True" GroupName="Theme">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Border Background="#FEF3C7" Width="32" Height="32" CornerRadius="8">
+                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE706;" FontSize="16" Foreground="#F59E0B"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Light" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                    <TextBlock Text="Bright and clean interface" FontSize="12" Foreground="#718096"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+                        
+                        <RadioButton GroupName="Theme">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Border Background="#1F2937" Width="32" Height="32" CornerRadius="8">
+                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE708;" FontSize="16" Foreground="White"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Dark" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                    <TextBlock Text="Easy on the eyes in low light" FontSize="12" Foreground="#718096"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+                        
+                        <RadioButton GroupName="Theme">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Border Background="#DBEAFE" Width="32" Height="32" CornerRadius="8">
+                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7C4;" FontSize="16" Foreground="#3B82F6"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="System Default" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                    <TextBlock Text="Match your Windows theme" FontSize="12" Foreground="#718096"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                    
+                    <!-- Window Opacity -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Window Opacity" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Adjust window transparency" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                            <Slider Minimum="50" Maximum="100" Value="100" TickFrequency="10"/>
+                            <TextBlock Text="100%" FontSize="12" Foreground="#718096" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            
+            <!-- Monitoring Settings -->
+            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20" BorderBrush="#E2E8F0" BorderThickness="1">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
+                        <Border Background="#D1FAE5" Width="40" Height="40" CornerRadius="10">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="20" Foreground="#10B981"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Monitoring" FontSize="20" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            <TextBlock Text="Data collection and display options" FontSize="12" Foreground="#718096"/>
+                        </StackPanel>
+                    </StackPanel>
+                    
+                    <!-- Enable CPU Monitoring -->
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="CPU Monitoring" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Track processor usage and performance" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="True" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- Enable Memory Monitoring -->
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Memory Monitoring" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Track RAM usage and availability" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="True" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- Enable Disk Monitoring -->
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Disk Monitoring" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Track disk read/write activity" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="True" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- Enable Network Monitoring -->
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Network Monitoring" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Track network send/receive rates" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="True" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- History Length -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="History Length" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Number of data points to keep in memory" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="1" VerticalAlignment="Center">
+                            <ComboBoxItem Content="30 samples"/>
+                            <ComboBoxItem Content="60 samples"/>
+                            <ComboBoxItem Content="120 samples"/>
+                            <ComboBoxItem Content="300 samples"/>
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            
+            <!-- Notifications & Alerts -->
+            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20" BorderBrush="#E2E8F0" BorderThickness="1">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
+                        <Border Background="#FEE2E2" Width="40" Height="40" CornerRadius="10">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEA8F;" FontSize="20" Foreground="#EF4444"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Notifications &amp; Alerts" FontSize="20" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            <TextBlock Text="Warning thresholds and notifications" FontSize="12" Foreground="#718096"/>
+                        </StackPanel>
+                    </StackPanel>
+                    
+                    <!-- Enable Notifications -->
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Enable Notifications" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Show system notifications for alerts" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="True" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- CPU Alert Threshold -->
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="CPU Alert Threshold" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Alert when CPU usage exceeds this value" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                            <Slider Minimum="50" Maximum="100" Value="85" TickFrequency="5"/>
+                            <TextBlock Text="85%" FontSize="12" Foreground="#718096" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                    
+                    <!-- Memory Alert Threshold -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Memory Alert Threshold" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Alert when memory usage exceeds this value" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                            <Slider Minimum="50" Maximum="100" Value="90" TickFrequency="5"/>
+                            <TextBlock Text="90%" FontSize="12" Foreground="#718096" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            
+            <!-- Data & Privacy -->
+            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20" BorderBrush="#E2E8F0" BorderThickness="1">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
+                        <Border Background="#FEF3C7" Width="40" Height="40" CornerRadius="10">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE72E;" FontSize="20" Foreground="#F59E0B"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Data &amp; Privacy" FontSize="20" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            <TextBlock Text="Data collection and storage settings" FontSize="12" Foreground="#718096"/>
+                        </StackPanel>
+                    </StackPanel>
+                    
+                    <!-- Export Logs -->
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Save Performance Logs" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Save historical data to disk for analysis" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="False" VerticalAlignment="Center"/>
+                    </Grid>
+                    
+                    <!-- Clear Data -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Clear Historical Data" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
+                            <TextBlock Text="Remove all saved performance logs" FontSize="13" Foreground="#718096"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Clear Data" Background="#EF4444" Foreground="White" Padding="16,8" CornerRadius="8" VerticalAlignment="Center"/>
+                    </Grid>
                 </StackPanel>
             </Border>
             
             <!-- About Section -->
-            <Border Background="White" CornerRadius="12" Padding="24">
+            <Border Background="White" CornerRadius="12" Padding="24" BorderBrush="#E2E8F0" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="About" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,20"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
+                        <Border Background="#DBEAFE" Width="40" Height="40" CornerRadius="10">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE946;" FontSize="20" Foreground="#3B82F6"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="About" FontSize="20" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            <TextBlock Text="Application information" FontSize="12" Foreground="#718096"/>
+                        </StackPanel>
+                    </StackPanel>
                     
-                    <Grid>
+                    <Grid Margin="0,0,0,20">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="140"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Version:" FontSize="14" Foreground="#718096" Margin="0,0,12,12"/>
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="1.0.0" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Application Name:" FontSize="13" Foreground="#718096" Margin="0,0,0,12"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="System Resource Monitor" FontSize="13" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
                         
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Team:" FontSize="14" Foreground="#718096" Margin="0,0,12,12"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="404 Brain Not Found" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Version:" FontSize="13" Foreground="#718096" Margin="0,0,0,12"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="1.0.0" FontSize="13" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
                         
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Framework:" FontSize="14" Foreground="#718096" Margin="0,0,12,0"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="WinUI 3 / .NET 9.0" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Build Date:" FontSize="13" Foreground="#718096" Margin="0,0,0,12"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="October 2025" FontSize="13" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
+                        
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Team:" FontSize="13" Foreground="#718096" Margin="0,0,0,12"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="404 Brain Not Found" FontSize="13" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
+                        
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Framework:" FontSize="13" Foreground="#718096" Margin="0,0,0,12"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="WinUI 3 / .NET 9.0" FontSize="13" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,12"/>
+                        
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Platform:" FontSize="13" Foreground="#718096"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="Windows 11 (10.0.19041.0+)" FontSize="13" FontWeight="SemiBold" Foreground="#2D3748"/>
                     </Grid>
+                    
+                    <!-- Action Buttons -->
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="16,10" CornerRadius="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8A1;" FontSize="14" Foreground="#3B82F6"/>
+                                <TextBlock Text="Check for Updates" FontSize="13" Foreground="#3B82F6" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="16,10" CornerRadius="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8F1;" FontSize="14" Foreground="#718096"/>
+                                <TextBlock Text="View License" FontSize="13" Foreground="#718096" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" Padding="16,10" CornerRadius="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE897;" FontSize="14" Foreground="#718096"/>
+                                <TextBlock Text="GitHub Repository" FontSize="13" Foreground="#718096" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -48,7 +48,7 @@ namespace SystemResourceMonitor.Views
             SetActiveTab(ProcessesTabBorder, ProcessesTabIcon, ProcessesTabText);
         }
 
-        private void SettingsButton_Click(object sender, PointerRoutedEventArgs e)
+        private void SettingsButton_Click(object sender, RoutedEventArgs e)
         {
             ContentFrame.Navigate(typeof(SettingsPage));
             ResetAllTabs();

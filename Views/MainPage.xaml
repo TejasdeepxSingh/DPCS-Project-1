@@ -43,7 +43,7 @@
                         <TextBlock Text="Live" FontSize="12" FontWeight="Medium" Foreground="#10B981"/>
                     </StackPanel>
                 </Border>
-                <Button Background="Transparent" Padding="12" PointerPressed="SettingsButton_Click">
+                <Button Background="Transparent" Padding="12" Click="SettingsButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE713;" FontSize="16" Foreground="#718096"/>
                         <TextBlock Text="Settings" FontSize="14" Foreground="#718096"/>
