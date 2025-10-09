@@ -45,7 +45,7 @@ namespace SystemResourceMonitor.Views
         {
             if (e.PropertyName == nameof(SystemMonitoringService.CurrentMetrics))
             {
-                UpdateUI();
+                DispatcherQueue.TryEnqueue(() => UpdateUI());
             }
         }
 
@@ -55,8 +55,53 @@ namespace SystemResourceMonitor.Views
 
             var metrics = _monitoringService.CurrentMetrics;
 
-            // Note: Real data integration would require adding x:Name attributes to XAML elements
-            // For now, monitoring service is collecting real data in the background
+            // CPU Usage Chart
+            CpuUsageValue.Text = $"{metrics.Cpu.TotalUsage:F1}%";
+            CpuSpeed.Text = $"{metrics.Cpu.FrequencyGHz:F2} GHz";
+            CpuProcesses.Text = metrics.TotalProcesses.ToString();
+
+            // Memory Usage Chart
+            double usedMemoryGB = metrics.Memory.UsedPhysicalGB;
+            double totalMemoryGB = metrics.Memory.TotalPhysicalGB;
+            MemoryUsageValue.Text = $"{usedMemoryGB:F1} GB / {totalMemoryGB:F1} GB";
+            MemoryAvailable.Text = $"{metrics.Memory.AvailablePhysicalGB:F1} GB";
+            MemoryCached.Text = $"{metrics.Memory.CachedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+
+            // Per-Core CPU Usage (handle variable number of cores)
+            var coreUsageTextBlocks = new[] { Core0Usage, Core1Usage, Core2Usage, Core3Usage, 
+                                               Core4Usage, Core5Usage, Core6Usage, Core7Usage };
+            var coreProgressBars = new[] { Core0ProgressBar, Core1ProgressBar, Core2ProgressBar, Core3ProgressBar,
+                                           Core4ProgressBar, Core5ProgressBar, Core6ProgressBar, Core7ProgressBar };
+
+            for (int i = 0; i < coreUsageTextBlocks.Length; i++)
+            {
+                if (i < metrics.Cpu.CoreUsages.Count)
+                {
+                    double coreUsage = metrics.Cpu.CoreUsages[i];
+                    coreUsageTextBlocks[i].Text = $"{coreUsage:F0}%";
+                    coreProgressBars[i].Value = coreUsage;
+                }
+                else
+                {
+                    // Hide cores that don't exist on this system
+                    coreUsageTextBlocks[i].Text = "N/A";
+                    coreProgressBars[i].Value = 0;
+                }
+            }
+
+            // Memory Breakdown
+            double memoryUsagePercent = (metrics.Memory.UsedPhysicalBytes / (double)metrics.Memory.TotalPhysicalBytes) * 100;
+            double availablePercent = (metrics.Memory.AvailablePhysicalBytes / (double)metrics.Memory.TotalPhysicalBytes) * 100;
+            double cachedPercent = (metrics.Memory.CachedBytes / (double)metrics.Memory.TotalPhysicalBytes) * 100;
+
+            MemoryInUse.Text = $"{usedMemoryGB:F1} GB";
+            MemoryInUseProgressBar.Value = memoryUsagePercent;
+
+            MemoryAvailableValue.Text = $"{metrics.Memory.AvailablePhysicalGB:F1} GB";
+            MemoryAvailableProgressBar.Value = availablePercent;
+
+            MemoryCachedValue.Text = $"{metrics.Memory.CachedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+            MemoryCachedProgressBar.Value = cachedPercent;
         }
     }
 }

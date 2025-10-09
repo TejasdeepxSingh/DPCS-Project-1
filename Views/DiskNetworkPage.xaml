@@ -29,7 +29,7 @@
                             </StackPanel>
                         </StackPanel>
                         
-                        <TextBlock Text="23.5%" FontSize="48" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,12"/>
+                        <TextBlock x:Name="DiskActivityValue" Text="23.5%" FontSize="48" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,12"/>
                         <Canvas Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
                         
                         <Grid>
@@ -39,11 +39,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Read Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="45.2 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="DiskReadSpeed" Text="45.2 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="Write Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="28.7 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="DiskWriteSpeed" Text="28.7 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -62,7 +62,7 @@
                             </StackPanel>
                         </StackPanel>
                         
-                        <TextBlock Text="4.7 Mbps" FontSize="48" FontWeight="Bold" Foreground="#8B5CF6" Margin="0,0,0,12"/>
+                        <TextBlock x:Name="NetworkActivityValue" Text="4.7 Mbps" FontSize="48" FontWeight="Bold" Foreground="#8B5CF6" Margin="0,0,0,12"/>
                         <Canvas Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
                         
                         <Grid>
@@ -72,11 +72,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Send Rate" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="2.4 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="NetworkSendRate" Text="2.4 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="Receive Rate" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="5.8 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="NetworkReceiveRate" Text="5.8 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>

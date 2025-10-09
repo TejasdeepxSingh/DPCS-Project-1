@@ -43,7 +43,7 @@ namespace SystemResourceMonitor.Views
         {
             if (e.PropertyName == nameof(SystemMonitoringService.CurrentMetrics))
             {
-                UpdateUI();
+                DispatcherQueue.TryEnqueue(() => UpdateUI());
             }
         }
 
@@ -53,8 +53,16 @@ namespace SystemResourceMonitor.Views
 
             var metrics = _monitoringService.CurrentMetrics;
 
-            // Note: Real data integration would require adding x:Name attributes to XAML elements
-            // For now, monitoring service is collecting real data in the background
+            // Disk Activity
+            DiskActivityValue.Text = $"{metrics.Disk.ActivityPercentage:F1}%";
+            DiskReadSpeed.Text = $"{metrics.Disk.ReadMBPerSecond:F1} MB/s";
+            DiskWriteSpeed.Text = $"{metrics.Disk.WriteMBPerSecond:F1} MB/s";
+
+            // Network Activity
+            double totalNetworkMbps = metrics.Network.TotalMbps;
+            NetworkActivityValue.Text = $"{totalNetworkMbps:F1} Mbps";
+            NetworkSendRate.Text = $"{metrics.Network.TotalSentMbps:F1} Mbps";
+            NetworkReceiveRate.Text = $"{metrics.Network.TotalReceivedMbps:F1} Mbps";
         }
     }
 }

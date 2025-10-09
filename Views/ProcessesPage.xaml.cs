@@ -1,5 +1,11 @@
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
+using Microsoft.UI;
+using System;
 using System.ComponentModel;
+using System.Linq;
 using SystemResourceMonitor.Services;
 
 namespace SystemResourceMonitor.Views
@@ -43,7 +49,7 @@ namespace SystemResourceMonitor.Views
         {
             if (e.PropertyName == nameof(SystemMonitoringService.CurrentMetrics))
             {
-                UpdateUI();
+                DispatcherQueue.TryEnqueue(() => UpdateUI());
             }
         }
 
@@ -53,8 +59,175 @@ namespace SystemResourceMonitor.Views
 
             var metrics = _monitoringService.CurrentMetrics;
 
-            // Note: Real data integration would require adding x:Name attributes to XAML elements
-            // For now, monitoring service is collecting real data in the background
+            // Clear existing process rows
+            ProcessRowsContainer.Children.Clear();
+
+            // Get top 20 processes by CPU usage
+            var topProcesses = metrics.Processes
+                .OrderByDescending(p => p.CpuPercentage)
+                .Take(20)
+                .ToList();
+
+            // Create process rows dynamically
+            foreach (var process in topProcesses)
+            {
+                var border = new Border
+                {
+                    Background = new SolidColorBrush(Colors.White),
+                    BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 226, 232, 240)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(16, 12, 16, 12)
+                };
+
+                var grid = new Grid();
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
+
+                // PID
+                var pidText = new TextBlock
+                {
+                    Text = process.ProcessId.ToString(),
+                    FontSize = 14,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 245, 158, 11)),
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(pidText, 0);
+                grid.Children.Add(pidText);
+
+                // Process Name
+                var nameText = new TextBlock
+                {
+                    Text = process.Name,
+                    FontSize = 14,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 45, 55, 72)),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                };
+                Grid.SetColumn(nameText, 1);
+                grid.Children.Add(nameText);
+
+                // CPU %
+                var cpuText = new TextBlock
+                {
+                    Text = $"{process.CpuPercentage:F1}%",
+                    FontSize = 14,
+                    Foreground = process.CpuPercentage > 50 ? new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 245, 158, 11)) : new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 59, 130, 246)),
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(cpuText, 2);
+                grid.Children.Add(cpuText);
+
+                // Memory % (use the built-in property)
+                var memPercentText = new TextBlock
+                {
+                    Text = $"{process.MemoryPercentage:F1}%",
+                    FontSize = 14,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 59, 130, 246)),
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(memPercentText, 3);
+                grid.Children.Add(memPercentText);
+
+                // Memory (MB)
+                var memText = new TextBlock
+                {
+                    Text = $"{process.MemoryMB:N0} MB",
+                    FontSize = 14,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 45, 55, 72)),
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(memText, 4);
+                grid.Children.Add(memText);
+
+                // Threads
+                var threadsText = new TextBlock
+                {
+                    Text = process.ThreadCount.ToString(),
+                    FontSize = 14,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 45, 55, 72)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(threadsText, 5);
+                grid.Children.Add(threadsText);
+
+                // Status
+                var statusBorder = new Border
+                {
+                    Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 230, 247, 237)),
+                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(8, 4, 8, 4),
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                var statusText = new TextBlock
+                {
+                    Text = "Running",
+                    FontSize = 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129))
+                };
+                statusBorder.Child = statusText;
+                Grid.SetColumn(statusBorder, 6);
+                grid.Children.Add(statusBorder);
+
+                // Health (based on CPU usage)
+                var healthEllipse = new Ellipse
+                {
+                    Width = 10,
+                    Height = 10,
+                    Fill = process.CpuPercentage > 80 ? new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 239, 68, 68)) : new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(healthEllipse, 7);
+                grid.Children.Add(healthEllipse);
+
+                // User (using username or "System")
+                var userText = new TextBlock
+                {
+                    Text = string.IsNullOrEmpty(process.UserName) ? "System" : process.UserName,
+                    FontSize = 14,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                };
+                Grid.SetColumn(userText, 8);
+                grid.Children.Add(userText);
+
+                // Actions (ellipsis button)
+                var actionsButton = new Button
+                {
+                    Content = "⋮",
+                    Background = new SolidColorBrush(Colors.Transparent),
+                    BorderThickness = new Thickness(0),
+                    FontSize = 18,
+                    Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Padding = new Thickness(8, 0, 8, 0)
+                };
+                Grid.SetColumn(actionsButton, 9);
+                grid.Children.Add(actionsButton);
+
+                border.Child = grid;
+                ProcessRowsContainer.Children.Add(border);
+            }
         }
     }
 }

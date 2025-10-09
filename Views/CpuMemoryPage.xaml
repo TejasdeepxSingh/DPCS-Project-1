@@ -30,7 +30,7 @@
                             </StackPanel>
                         </StackPanel>
                         
-                        <TextBlock Text="14.2%" FontSize="48" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,12"/>
+                        <TextBlock x:Name="CpuUsageValue" Text="14.2%" FontSize="48" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,12"/>
                         <Canvas x:Name="CpuChart" Height="200" Margin="0,0,0,16"/>
                         
                         <Grid>
@@ -40,11 +40,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="3.60 GHz" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="CpuSpeed" Text="3.60 GHz" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="Processes" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="156" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="CpuProcesses" Text="156" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -63,7 +63,7 @@
                             </StackPanel>
                         </StackPanel>
                         
-                        <TextBlock Text="6.2 GB / 16.0 GB" FontSize="28" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,12"/>
+                        <TextBlock x:Name="MemoryUsageValue" Text="6.2 GB / 16.0 GB" FontSize="28" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,12"/>
                         <Canvas x:Name="MemoryChart" Height="200" Margin="0,0,0,16"/>
                         
                         <Grid>
@@ -73,11 +73,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Available" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="9.8 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="MemoryAvailable" Text="9.8 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="Cached" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
-                                <TextBlock Text="2.4 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="MemoryCached" Text="2.4 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -105,32 +105,32 @@
                         <Border Grid.Row="0" Grid.Column="0" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
                             <StackPanel>
                                 <TextBlock Text="Core 0" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="12%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="12" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core0Usage" Text="12%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core0ProgressBar" Value="12" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                         
                         <Border Grid.Row="0" Grid.Column="1" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
                             <StackPanel>
                                 <TextBlock Text="Core 1" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="18%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="18" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core1Usage" Text="18%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core1ProgressBar" Value="18" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                         
                         <Border Grid.Row="0" Grid.Column="2" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
                             <StackPanel>
                                 <TextBlock Text="Core 2" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="15%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="15" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core2Usage" Text="15%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core2ProgressBar" Value="15" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                         
                         <Border Grid.Row="0" Grid.Column="3" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,0,8">
                             <StackPanel>
                                 <TextBlock Text="Core 3" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="10%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="10" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core3Usage" Text="10%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core3ProgressBar" Value="10" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                         
@@ -138,32 +138,32 @@
                         <Border Grid.Row="1" Grid.Column="0" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="Core 4" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="14%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="14" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core4Usage" Text="14%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core4ProgressBar" Value="14" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                         
                         <Border Grid.Row="1" Grid.Column="1" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="Core 5" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="16%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="16" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core5Usage" Text="16%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core5ProgressBar" Value="16" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                         
                         <Border Grid.Row="1" Grid.Column="2" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="Core 6" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="13%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="13" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core6Usage" Text="13%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core6ProgressBar" Value="13" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                         
                         <Border Grid.Row="1" Grid.Column="3" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,0,0">
                             <StackPanel>
                                 <TextBlock Text="Core 7" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
-                                <TextBlock Text="11%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
-                                <ProgressBar Value="11" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                                <TextBlock x:Name="Core7Usage" Text="11%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core7ProgressBar" Value="11" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -182,9 +182,9 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="In Use" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
-                            <ProgressBar Value="39" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Height="8"/>
+                            <ProgressBar x:Name="MemoryInUseProgressBar" Value="39" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Height="8"/>
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="6.2 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        <TextBlock x:Name="MemoryInUse" Grid.Column="1" Text="6.2 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
                     </Grid>
                     
                     <Grid Margin="0,0,0,16">
@@ -194,9 +194,9 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="Available" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
-                            <ProgressBar Value="61" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="8"/>
+                            <ProgressBar x:Name="MemoryAvailableProgressBar" Value="61" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="8"/>
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="9.8 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        <TextBlock x:Name="MemoryAvailableValue" Grid.Column="1" Text="9.8 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
                     </Grid>
                     
                     <Grid>
@@ -206,9 +206,9 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="Cached" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
-                            <ProgressBar Value="15" Maximum="100" Foreground="#8B5CF6" Background="#E2E8F0" Height="8"/>
+                            <ProgressBar x:Name="MemoryCachedProgressBar" Value="15" Maximum="100" Foreground="#8B5CF6" Background="#E2E8F0" Height="8"/>
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="2.4 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        <TextBlock x:Name="MemoryCachedValue" Grid.Column="1" Text="2.4 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
                     </Grid>
                 </StackPanel>
             </Border>

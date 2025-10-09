@@ -40,19 +40,19 @@
                         
                         <!-- Value and Status -->
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="14.0%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
+                            <TextBlock x:Name="CpuValue" Text="14.0%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
+                            <Border x:Name="CpuStatusBorder" Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
+                                <TextBlock x:Name="CpuStatus" Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
                             </Border>
                         </StackPanel>
                         
                         <!-- Progress Bar -->
-                        <ProgressBar Grid.Row="2" Value="14" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
+                        <ProgressBar x:Name="CpuProgressBar" Grid.Row="2" Value="14" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
                         
                         <!-- Details -->
                         <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="156 processes" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="2834 threads" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="CpuProcessCount" Text="156 processes" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="CpuThreadCount" Text="2834 threads" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <!-- Sparkline Chart -->
@@ -79,17 +79,17 @@
                         </Grid>
                         
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="6.2 GB" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
+                            <TextBlock x:Name="MemoryValue" Text="6.2 GB" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
+                            <Border x:Name="MemoryStatusBorder" Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
+                                <TextBlock x:Name="MemoryStatus" Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
                             </Border>
                         </StackPanel>
                         
-                        <ProgressBar Grid.Row="2" Value="39" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
+                        <ProgressBar x:Name="MemoryProgressBar" Grid.Row="2" Value="39" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
                         
                         <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="9.8 GB free" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="16.0 GB total" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="MemoryFree" Text="9.8 GB free" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="MemoryTotal" Text="16.0 GB total" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Canvas Grid.Row="4" x:Name="MemorySparkline" Height="60"/>
@@ -115,17 +115,17 @@
                         </Grid>
                         
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="23.5%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#FEE2E2" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="High" FontSize="11" FontWeight="Medium" Foreground="#EF4444"/>
+                            <TextBlock x:Name="DiskValue" Text="23.5%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
+                            <Border x:Name="DiskStatusBorder" Background="#FEE2E2" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
+                                <TextBlock x:Name="DiskStatus" Text="High" FontSize="11" FontWeight="Medium" Foreground="#EF4444"/>
                             </Border>
                         </StackPanel>
                         
-                        <ProgressBar Grid.Row="2" Value="24" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
+                        <ProgressBar x:Name="DiskProgressBar" Grid.Row="2" Value="24" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
                         
                         <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="R: 45.2 MB/s" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="W: 23.1 MB/s" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="DiskReadSpeed" Text="R: 45.2 MB/s" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="DiskWriteSpeed" Text="W: 23.1 MB/s" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Canvas Grid.Row="4" x:Name="DiskSparkline" Height="60"/>
@@ -151,17 +151,17 @@
                         </Grid>
                         
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="4.7%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
-                            <Border Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
-                                <TextBlock Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
+                            <TextBlock x:Name="NetworkValue" Text="4.7%" FontSize="32" FontWeight="Bold" Foreground="#2D3748"/>
+                            <Border x:Name="NetworkStatusBorder" Background="#E6F7ED" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
+                                <TextBlock x:Name="NetworkStatus" Text="Normal" FontSize="11" FontWeight="Medium" Foreground="#10B981"/>
                             </Border>
                         </StackPanel>
                         
-                        <ProgressBar Grid.Row="2" Value="5" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
+                        <ProgressBar x:Name="NetworkProgressBar" Grid.Row="2" Value="5" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Margin="0,0,0,12" Height="4"/>
                         
                         <Grid Grid.Row="3" Margin="0,0,0,12">
-                            <TextBlock Text="↓ 1.2 Mbps" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
-                            <TextBlock Text="↑ 8.4 Mbps" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="NetworkDownload" Text="↓ 1.2 Mbps" FontSize="12" Foreground="#718096" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="NetworkUpload" Text="↑ 8.4 Mbps" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Canvas Grid.Row="4" x:Name="NetworkSparkline" Height="60"/>
@@ -189,27 +189,27 @@
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Computer Name" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="DESKTOP-ABC123" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="ComputerName" Text="DESKTOP-ABC123" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Operating System" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="Windows 11 Pro" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="OsVersion" Text="Windows 11 Pro" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Processor" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="Intel i7-12700K" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="ProcessorInfo" Text="Intel i7-12700K" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Physical Memory" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="16.0 GB" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="TotalMemoryInfo" Text="16.0 GB" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid>
                             <TextBlock Text="System Uptime" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="1 day, 4:32:15" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="UptimeInfo" Text="1 day, 4:32:15" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -227,32 +227,32 @@
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Total Processes" FontSize="14" Foreground="#718096"/>
                             <Border Background="#DBEAFE" CornerRadius="12" Padding="8,4" HorizontalAlignment="Right">
-                                <TextBlock Text="156" FontSize="14" FontWeight="SemiBold" Foreground="#3B82F6"/>
+                                <TextBlock x:Name="ProcessesCount" Text="156" FontSize="14" FontWeight="SemiBold" Foreground="#3B82F6"/>
                             </Border>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Total Threads" FontSize="14" Foreground="#718096"/>
                             <Border Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Right">
-                                <TextBlock Text="2834" FontSize="14" FontWeight="SemiBold" Foreground="#10B981"/>
+                                <TextBlock x:Name="ThreadsCount" Text="2834" FontSize="14" FontWeight="SemiBold" Foreground="#10B981"/>
                             </Border>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Total Handles" FontSize="14" Foreground="#718096"/>
                             <Border Background="#EDE9FE" CornerRadius="12" Padding="8,4" HorizontalAlignment="Right">
-                                <TextBlock Text="45,672" FontSize="14" FontWeight="SemiBold" Foreground="#8B5CF6"/>
+                                <TextBlock x:Name="HandlesCount" Text="45,672" FontSize="14" FontWeight="SemiBold" Foreground="#8B5CF6"/>
                             </Border>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Cached Memory" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="2.4 GB" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="CachedMemory" Text="2.4 GB" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid>
                             <TextBlock Text="Disk Queue" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="0.02" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="DiskQueue" Text="0.02" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -269,30 +269,30 @@
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="CPU Frequency" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="3600 MHz" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="CpuFrequency" Text="3600 MHz" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Commit Charge" FontSize="14" Foreground="#718096"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <TextBlock Text="8.2 GB " FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
-                                <TextBlock Text="of 32.7 GB" FontSize="14" Foreground="#718096"/>
+                                <TextBlock x:Name="CommitCharge" Text="8.2 GB " FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock x:Name="CommitLimit" Text="of 32.7 GB" FontSize="14" Foreground="#718096"/>
                             </StackPanel>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Disk Active Time" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="8.4%" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="DiskActiveTime" Text="8.4%" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="Network Bandwidth" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="1000 Mbps" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="NetworkBandwidth" Text="1000 Mbps" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                         
                         <Grid>
                             <TextBlock Text="Active Connections" FontSize="14" Foreground="#718096"/>
-                            <TextBlock Text="47" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="ActiveConnections" Text="47" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Right"/>
                         </Grid>
                     </StackPanel>
                 </Border>

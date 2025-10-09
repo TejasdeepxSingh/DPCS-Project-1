@@ -126,7 +126,7 @@
                     </Grid>
                     
                     <!-- Process Rows -->
-                    <StackPanel Spacing="4">
+                    <StackPanel x:Name="ProcessRowsContainer" Spacing="4">
                         <!-- Process 1: nginx -->
                         <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
                             <Grid>

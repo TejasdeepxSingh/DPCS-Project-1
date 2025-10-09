@@ -33,8 +33,8 @@ namespace SystemResourceMonitor.Views
                 // Subscribe to property changes
                 _monitoringService.PropertyChanged += MonitoringService_PropertyChanged;
                 
-                // Initial update
-                UpdateUI();
+                // Initial update - ensure it runs on UI thread
+                DispatcherQueue.TryEnqueue(() => UpdateUI());
             }
         }
 
@@ -51,24 +51,106 @@ namespace SystemResourceMonitor.Views
         {
             if (e.PropertyName == nameof(SystemMonitoringService.CurrentMetrics))
             {
-                UpdateUI();
+                DispatcherQueue.TryEnqueue(() => UpdateUI());
             }
         }
 
         private void UpdateUI()
         {
-            if (_monitoringService?.CurrentMetrics == null) return;
+            try
+            {
+                if (_monitoringService?.CurrentMetrics == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("OverviewPage: CurrentMetrics is null");
+                    return;
+                }
 
-            var metrics = _monitoringService.CurrentMetrics;
+                var metrics = _monitoringService.CurrentMetrics;
+                System.Diagnostics.Debug.WriteLine($"OverviewPage: Updating UI - CPU: {metrics.Cpu.TotalUsage:F1}%");
 
-            // Update sparklines with real data
-            DrawSparkline(CpuSparkline, metrics.CpuHistory, Color.FromArgb(255, 59, 130, 246)); // Blue
-            DrawSparkline(MemorySparkline, metrics.MemoryHistory, Color.FromArgb(255, 16, 185, 129)); // Green
-            DrawSparkline(DiskSparkline, metrics.DiskHistory, Color.FromArgb(255, 245, 158, 11)); // Orange
-            DrawSparkline(NetworkSparkline, metrics.NetworkHistory, Color.FromArgb(255, 139, 92, 246)); // Purple
+                // Update CPU card
+                CpuValue.Text = $"{metrics.Cpu.TotalUsage:F1}%";
+                CpuStatus.Text = metrics.Cpu.Status;
+                UpdateStatusBadge(CpuStatusBorder, CpuStatus, metrics.Cpu.Status);
+                CpuProgressBar.Value = metrics.Cpu.TotalUsage;
+                CpuProcessCount.Text = $"{metrics.TotalProcesses} processes";
+                CpuThreadCount.Text = $"{metrics.TotalThreads} threads";
+                
+                // Update Memory card
+                MemoryValue.Text = $"{metrics.Memory.UsedPhysicalGB:F1} GB";
+                MemoryStatus.Text = metrics.Memory.Status;
+                UpdateStatusBadge(MemoryStatusBorder, MemoryStatus, metrics.Memory.Status);
+                MemoryProgressBar.Value = metrics.Memory.UsagePercentage;
+                MemoryFree.Text = $"{metrics.Memory.AvailablePhysicalGB:F1} GB free";
+                MemoryTotal.Text = $"{metrics.Memory.TotalPhysicalGB:F1} GB total";
+                
+                // Update Disk card
+                DiskValue.Text = $"{metrics.Disk.ActivityPercentage:F1}%";
+                DiskStatus.Text = metrics.Disk.Status;
+                UpdateStatusBadge(DiskStatusBorder, DiskStatus, metrics.Disk.Status);
+                DiskProgressBar.Value = metrics.Disk.ActivityPercentage;
+                DiskReadSpeed.Text = $"R: {metrics.Disk.ReadMBPerSecond:F1} MB/s";
+                DiskWriteSpeed.Text = $"W: {metrics.Disk.WriteMBPerSecond:F1} MB/s";
+                
+                // Update Network card
+                NetworkValue.Text = $"{metrics.Network.TotalMbps:F1} Mbps";
+                NetworkStatus.Text = metrics.Network.Status;
+                UpdateStatusBadge(NetworkStatusBorder, NetworkStatus, metrics.Network.Status);
+                NetworkProgressBar.Value = metrics.Network.BandwidthUsagePercentage;
+                NetworkDownload.Text = $"↓ {metrics.Network.TotalReceivedMbps:F1} Mbps";
+                NetworkUpload.Text = $"↑ {metrics.Network.TotalSentMbps:F1} Mbps";
 
-            // Note: We would need to add x:Name attributes to XAML TextBlocks to update their values
-            // For now, the sparklines will show real data
+                // Update sparklines with real data
+                DrawSparkline(CpuSparkline, metrics.CpuHistory, Color.FromArgb(255, 59, 130, 246)); // Blue
+                DrawSparkline(MemorySparkline, metrics.MemoryHistory, Color.FromArgb(255, 16, 185, 129)); // Green
+                DrawSparkline(DiskSparkline, metrics.DiskHistory, Color.FromArgb(255, 245, 158, 11)); // Orange
+                DrawSparkline(NetworkSparkline, metrics.NetworkHistory, Color.FromArgb(255, 139, 92, 246)); // Purple
+
+                // Update system info panel
+                ComputerName.Text = metrics.SystemInfo.ComputerName;
+                OsVersion.Text = metrics.SystemInfo.OperatingSystem;
+                ProcessorInfo.Text = metrics.SystemInfo.ProcessorName;
+                TotalMemoryInfo.Text = $"{metrics.SystemInfo.TotalMemoryGB:F1} GB";
+                UptimeInfo.Text = metrics.SystemInfo.UptimeFormatted;
+
+                // Update resource summary
+                ProcessesCount.Text = metrics.TotalProcesses.ToString();
+                ThreadsCount.Text = metrics.TotalThreads.ToString();
+                HandlesCount.Text = metrics.TotalHandles.ToString("N0");
+                CachedMemory.Text = $"{metrics.Memory.CachedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+                DiskQueue.Text = metrics.Disk.QueueLength.ToString("F2");
+
+                // Update performance stats
+                CpuFrequency.Text = $"{metrics.Cpu.FrequencyGHz * 1000:F0} MHz";
+                CommitCharge.Text = $"{metrics.Memory.CommittedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB ";
+                CommitLimit.Text = $"of {metrics.Memory.CommitLimitBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+                DiskActiveTime.Text = $"{metrics.Disk.ActivityPercentage:F1}%";
+                NetworkBandwidth.Text = $"{metrics.Network.TotalMbps:F1} Mbps";
+                ActiveConnections.Text = metrics.Network.ActiveConnections.ToString();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"OverviewPage: Error updating UI - {ex.Message}");
+            }
+        }
+
+        private void UpdateStatusBadge(Border border, TextBlock textBlock, string status)
+        {
+            switch (status)
+            {
+                case "Normal":
+                    border.Background = new SolidColorBrush(Color.FromArgb(255, 230, 247, 237)); // #E6F7ED
+                    textBlock.Foreground = new SolidColorBrush(Color.FromArgb(255, 16, 185, 129)); // #10B981
+                    break;
+                case "High":
+                    border.Background = new SolidColorBrush(Color.FromArgb(255, 254, 243, 199)); // #FEF3C7
+                    textBlock.Foreground = new SolidColorBrush(Color.FromArgb(255, 245, 158, 11)); // #F59E0B
+                    break;
+                case "Critical":
+                    border.Background = new SolidColorBrush(Color.FromArgb(255, 254, 226, 226)); // #FEE2E2
+                    textBlock.Foreground = new SolidColorBrush(Color.FromArgb(255, 239, 68, 68)); // #EF4444
+                    break;
+            }
         }
 
         private void DrawSparkline(Canvas canvas, List<double> data, Color lineColor)
