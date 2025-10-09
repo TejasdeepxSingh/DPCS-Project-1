@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Navigation;
+using SystemResourceMonitor.Services;
 
 namespace SystemResourceMonitor
 {
@@ -8,6 +9,11 @@ namespace SystemResourceMonitor
     public partial class App : Application
     {
         private Window window = Window.Current;
+
+        /// <summary>
+        /// Global monitoring service instance
+        /// </summary>
+        public static SystemMonitoringService? MonitoringService { get; private set; }
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -33,6 +39,10 @@ namespace SystemResourceMonitor
                 rootFrame.NavigationFailed += OnNavigationFailed;
                 window.Content = rootFrame;
             }
+
+            // Initialize the monitoring service
+            MonitoringService = new SystemMonitoringService(window.DispatcherQueue);
+            MonitoringService.Start();
 
             _ = rootFrame.Navigate(typeof(MainPage), e.Arguments);
             window.Activate();

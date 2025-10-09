@@ -6,46 +6,69 @@ using Windows.Foundation;
 using Windows.UI;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
+using SystemResourceMonitor.Services;
 
 namespace SystemResourceMonitor.Views
 {
     public partial class OverviewPage : Page
     {
-        private Random _random = new Random();
-        private List<double> _cpuData = new List<double>();
-        private List<double> _memoryData = new List<double>();
-        private List<double> _diskData = new List<double>();
-        private List<double> _networkData = new List<double>();
+        private SystemMonitoringService? _monitoringService;
 
         public OverviewPage()
         {
             this.InitializeComponent();
             this.Loaded += OverviewPage_Loaded;
+            this.Unloaded += OverviewPage_Unloaded;
         }
 
         private void OverviewPage_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
         {
-            // Initialize mock data
-            InitializeMockData();
+            // Get the monitoring service
+            _monitoringService = App.MonitoringService;
             
-            // Draw sparkline charts
-            DrawSparkline(CpuSparkline, _cpuData, Color.FromArgb(255, 59, 130, 246)); // Blue
-            DrawSparkline(MemorySparkline, _memoryData, Color.FromArgb(255, 16, 185, 129)); // Green
-            DrawSparkline(DiskSparkline, _diskData, Color.FromArgb(255, 245, 158, 11)); // Orange
-            DrawSparkline(NetworkSparkline, _networkData, Color.FromArgb(255, 139, 92, 246)); // Purple
+            if (_monitoringService != null)
+            {
+                // Subscribe to property changes
+                _monitoringService.PropertyChanged += MonitoringService_PropertyChanged;
+                
+                // Initial update
+                UpdateUI();
+            }
         }
 
-        private void InitializeMockData()
+        private void OverviewPage_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
         {
-            // Generate 50 mock data points for each metric
-            for (int i = 0; i < 50; i++)
+            // Unsubscribe when page is unloaded
+            if (_monitoringService != null)
             {
-                _cpuData.Add(10 + _random.NextDouble() * 15); // 10-25% range
-                _memoryData.Add(35 + _random.NextDouble() * 10); // 35-45% range
-                _diskData.Add(15 + _random.NextDouble() * 20); // 15-35% range
-                _networkData.Add(2 + _random.NextDouble() * 8); // 2-10% range
+                _monitoringService.PropertyChanged -= MonitoringService_PropertyChanged;
             }
+        }
+
+        private void MonitoringService_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(SystemMonitoringService.CurrentMetrics))
+            {
+                UpdateUI();
+            }
+        }
+
+        private void UpdateUI()
+        {
+            if (_monitoringService?.CurrentMetrics == null) return;
+
+            var metrics = _monitoringService.CurrentMetrics;
+
+            // Update sparklines with real data
+            DrawSparkline(CpuSparkline, metrics.CpuHistory, Color.FromArgb(255, 59, 130, 246)); // Blue
+            DrawSparkline(MemorySparkline, metrics.MemoryHistory, Color.FromArgb(255, 16, 185, 129)); // Green
+            DrawSparkline(DiskSparkline, metrics.DiskHistory, Color.FromArgb(255, 245, 158, 11)); // Orange
+            DrawSparkline(NetworkSparkline, metrics.NetworkHistory, Color.FromArgb(255, 139, 92, 246)); // Purple
+
+            // Note: We would need to add x:Name attributes to XAML TextBlocks to update their values
+            // For now, the sparklines will show real data
         }
 
         private void DrawSparkline(Canvas canvas, List<double> data, Color lineColor)

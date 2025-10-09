@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Management;
+using System.Threading.Tasks;
+using SystemResourceMonitor.Models;
+
+namespace SystemResourceMonitor.Core
+{
+    /// <summary>
+    /// Monitors running processes and their resource usage
+    /// </summary>
+    public class ProcessMonitor
+    {
+        private Dictionary<int, ProcessSample> _previousSamples = new Dictionary<int, ProcessSample>();
+        private DateTime _lastSampleTime = DateTime.Now;
+
+        private class ProcessSample
+        {
+            public TimeSpan TotalProcessorTime { get; set; }
+            public long WorkingSet { get; set; }
+            public DateTime SampleTime { get; set; }
+        }
+
+        /// <summary>
+        /// Get all running processes with their metrics
+        /// </summary>
+        public async Task<List<ProcessInfo>> GetProcessesAsync()
+        {
+            var processList = new List<ProcessInfo>();
+            var currentTime = DateTime.Now;
+            var timeSpan = (currentTime - _lastSampleTime).TotalSeconds;
+            if (timeSpan == 0) timeSpan = 1; // Avoid division by zero
+
+            try
+            {
+                var processes = Process.GetProcesses();
+                var totalMemory = GetTotalPhysicalMemory();
+
+                foreach (var process in processes)
+                {
+                    try
+                    {
+                        var processInfo = new ProcessInfo
+                        {
+                            ProcessId = process.Id,
+                            Name = process.ProcessName,
+                            ThreadCount = process.Threads.Count,
+                            HandleCount = process.HandleCount,
+                            MemoryBytes = process.WorkingSet64,
+                            Status = process.Responding ? "Running" : "Not Responding",
+                            Timestamp = currentTime
+                        };
+
+                        // Calculate memory percentage
+                        if (totalMemory > 0)
+                        {
+                            processInfo.MemoryPercentage = Math.Round(
+                                (double)processInfo.MemoryBytes / totalMemory * 100, 2);
+                        }
+
+                        // Try to get additional information
+                        try
+                        {
+                            processInfo.ExecutablePath = process.MainModule?.FileName ?? string.Empty;
+                            processInfo.StartTime = process.StartTime;
+                            processInfo.TotalProcessorTime = process.TotalProcessorTime;
+                            
+                            // Get priority
+                            processInfo.Priority = process.PriorityClass.ToString();
+                        }
+                        catch
+                        {
+                            // Access denied for system processes
+                            processInfo.Priority = "Unknown";
+                        }
+
+                        // Calculate CPU percentage
+                        if (_previousSamples.ContainsKey(process.Id))
+                        {
+                            var prevSample = _previousSamples[process.Id];
+                            var cpuTimeDiff = process.TotalProcessorTime - prevSample.TotalProcessorTime;
+                            var cpuPercent = (cpuTimeDiff.TotalSeconds / timeSpan / Environment.ProcessorCount) * 100;
+                            processInfo.CpuPercentage = Math.Round(Math.Min(cpuPercent, 100), 1);
+                        }
+
+                        // Update sample
+                        _previousSamples[process.Id] = new ProcessSample
+                        {
+                            TotalProcessorTime = process.TotalProcessorTime,
+                            WorkingSet = process.WorkingSet64,
+                            SampleTime = currentTime
+                        };
+
+                        // Determine if system process
+                        processInfo.IsSystemProcess = process.SessionId == 0 || 
+                            processInfo.Name.ToLower().Contains("system") ||
+                            processInfo.Name.ToLower().Contains("svchost");
+
+                        // Determine health (simplified logic)
+                        if (!process.Responding)
+                        {
+                            processInfo.Health = "Unhealthy";
+                        }
+                        else if (processInfo.CpuPercentage > 80 || processInfo.MemoryPercentage > 50)
+                        {
+                            processInfo.Health = "Unhealthy";
+                        }
+                        else
+                        {
+                            processInfo.Health = "Healthy";
+                        }
+
+                        processList.Add(processInfo);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Error reading process {process.Id}: {ex.Message}");
+                    }
+                }
+
+                // Clean up old samples (processes that no longer exist)
+                var currentPids = new HashSet<int>(processes.Select(p => p.Id));
+                var oldPids = _previousSamples.Keys.Where(pid => !currentPids.Contains(pid)).ToList();
+                foreach (var pid in oldPids)
+                {
+                    _previousSamples.Remove(pid);
+                }
+
+                _lastSampleTime = currentTime;
+
+                // Try to get usernames using WMI (expensive operation, done selectively)
+                await EnrichWithUsernames(processList.Take(50).ToList());
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error getting processes: {ex.Message}");
+            }
+
+            return processList;
+        }
+
+        /// <summary>
+        /// Get total physical memory
+        /// </summary>
+        private ulong GetTotalPhysicalMemory()
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    return Convert.ToUInt64(obj["TotalPhysicalMemory"]);
+                }
+            }
+            catch
+            {
+                // Fallback: use a default value or return 0
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Enrich process info with usernames (expensive operation)
+        /// </summary>
+        private async Task EnrichWithUsernames(List<ProcessInfo> processes)
+        {
+            await Task.Run(() =>
+            {
+                try
+                {
+                    var query = "SELECT ProcessId, ExecutablePath FROM Win32_Process";
+                    using var searcher = new ManagementObjectSearcher(query);
+                    var processOwners = new Dictionary<int, string>();
+
+                    foreach (ManagementObject obj in searcher.Get())
+                    {
+                        try
+                        {
+                            int pid = Convert.ToInt32(obj["ProcessId"]);
+                            string[] owner = new string[2];
+                            obj.InvokeMethod("GetOwner", owner);
+                            if (!string.IsNullOrEmpty(owner[0]))
+                            {
+                                processOwners[pid] = owner[0];
+                            }
+                        }
+                        catch { }
+                    }
+
+                    // Apply usernames to processes
+                    foreach (var process in processes)
+                    {
+                        if (processOwners.ContainsKey(process.ProcessId))
+                        {
+                            process.UserName = processOwners[process.ProcessId];
+                        }
+                        else
+                        {
+                            process.UserName = process.IsSystemProcess ? "SYSTEM" : "Unknown";
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Error enriching process usernames: {ex.Message}");
+                }
+            });
+        }
+
+        /// <summary>
+        /// Get a specific process by ID
+        /// </summary>
+        public async Task<ProcessInfo?> GetProcessByIdAsync(int processId)
+        {
+            var processes = await GetProcessesAsync();
+            return processes.FirstOrDefault(p => p.ProcessId == processId);
+        }
+
+        /// <summary>
+        /// Get top N processes by CPU usage
+        /// </summary>
+        public async Task<List<ProcessInfo>> GetTopProcessesByCpuAsync(int count = 10)
+        {
+            var processes = await GetProcessesAsync();
+            return processes.OrderByDescending(p => p.CpuPercentage).Take(count).ToList();
+        }
+
+        /// <summary>
+        /// Get top N processes by memory usage
+        /// </summary>
+        public async Task<List<ProcessInfo>> GetTopProcessesByMemoryAsync(int count = 10)
+        {
+            var processes = await GetProcessesAsync();
+            return processes.OrderByDescending(p => p.MemoryBytes).Take(count).ToList();
+        }
+    }
+}
