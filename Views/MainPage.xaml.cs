@@ -11,17 +11,54 @@ namespace SystemResourceMonitor.Views
         private readonly SolidColorBrush _activeColor = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 59, 130, 246)); // #3B82F6
         private readonly SolidColorBrush _inactiveColor = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150)); // #718096
         private readonly SolidColorBrush _transparentBrush = new SolidColorBrush(Colors.Transparent);
+    private System.Threading.Timer? _alertHideTimer;
 
         public MainPage()
         {
             this.InitializeComponent();
             this.Loaded += MainPage_Loaded;
+            this.Unloaded += MainPage_Unloaded;
         }
 
         private void MainPage_Loaded(object sender, RoutedEventArgs e)
         {
             // Navigate to Overview page by default
             ContentFrame.Navigate(typeof(OverviewPage));
+
+            // Subscribe to alerts if service is ready
+            var svc = App.MonitoringService;
+            if (svc != null)
+            {
+                svc.AlertRaised += MonitoringService_AlertRaised;
+            }
+        }
+
+        private void MainPage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            var svc = App.MonitoringService;
+            if (svc != null)
+            {
+                svc.AlertRaised -= MonitoringService_AlertRaised;
+            }
+            _alertHideTimer?.Dispose();
+            _alertHideTimer = null;
+        }
+
+        private void MonitoringService_AlertRaised(object? sender, string e)
+        {
+            // Ensure UI thread
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                AlertBar.Message = e;
+                AlertBar.Severity = InfoBarSeverity.Warning;
+                AlertBar.IsOpen = true;
+
+                _alertHideTimer?.Dispose();
+                _alertHideTimer = new System.Threading.Timer(_ =>
+                {
+                    DispatcherQueue.TryEnqueue(() => AlertBar.IsOpen = false);
+                }, null, TimeSpan.FromSeconds(5), System.Threading.Timeout.InfiniteTimeSpan);
+            });
         }
 
         private void OverviewTab_Click(object sender, PointerRoutedEventArgs e)

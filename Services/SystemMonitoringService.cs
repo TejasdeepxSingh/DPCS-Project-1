@@ -34,6 +34,11 @@ namespace SystemResourceMonitor.Services
         private SystemMetrics _currentMetrics;
         private bool _disposed = false;
 
+    // Simple alert mechanism
+    public event EventHandler<string>? AlertRaised;
+    private DateTime _lastCpuAlert = DateTime.MinValue;
+    private DateTime _lastMemAlert = DateTime.MinValue;
+
         public event PropertyChangedEventHandler? PropertyChanged;
 
         /// <summary>
@@ -180,6 +185,9 @@ namespace SystemResourceMonitor.Services
                 metrics.AddDiskSample(metrics.Disk.ActivityPercentage);
                 metrics.AddNetworkSample(metrics.Network.BandwidthUsagePercentage);
 
+                // Check thresholds and raise alerts with 30s cooldown
+                TryRaiseAlerts(metrics);
+
                 // Update current metrics on UI thread
                 if (_dispatcherQueue != null)
                 {
@@ -194,6 +202,26 @@ namespace SystemResourceMonitor.Services
             {
                 Debug.WriteLine($"Error updating metrics: {ex.Message}");
             }
+        }
+
+        private void TryRaiseAlerts(SystemMetrics metrics)
+        {
+            try
+            {
+                var settings = App.Settings; // global
+                var now = DateTime.Now;
+                if (metrics.Cpu.TotalUsage >= settings.CpuAlertThreshold && (now - _lastCpuAlert).TotalSeconds > 30)
+                {
+                    _lastCpuAlert = now;
+                    AlertRaised?.Invoke(this, $"High CPU usage: {metrics.Cpu.TotalUsage:F0}% (threshold {settings.CpuAlertThreshold}%)");
+                }
+                if (metrics.Memory.UsagePercentage >= settings.MemoryAlertThreshold && (now - _lastMemAlert).TotalSeconds > 30)
+                {
+                    _lastMemAlert = now;
+                    AlertRaised?.Invoke(this, $"High Memory usage: {metrics.Memory.UsagePercentage:F0}% (threshold {settings.MemoryAlertThreshold}%)");
+                }
+            }
+            catch { }
         }
 
         /// <summary>
