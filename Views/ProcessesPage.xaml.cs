@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI;
 using System;
 using System.ComponentModel;
@@ -19,6 +20,7 @@ namespace SystemResourceMonitor.Views
         private bool _sortAscending = false;
         private HashSet<int> _expandedProcesses = new HashSet<int>();
         private int _rowCounter = 0;
+        private string _currentHealthFilter = "All"; // Track health filter
 
         public ProcessesPage()
         {
@@ -69,11 +71,17 @@ namespace SystemResourceMonitor.Views
             ProcessRowsContainer.Children.Clear();
             _rowCounter = 0; // Reset row counter for alternating colors
 
-            // Get all processes
+            // Get all processes and apply health filter
             var allProcesses = metrics.Processes.ToList();
+            if (_currentHealthFilter != "All")
+            {
+                allProcesses = allProcesses.Where(p => p.Health == _currentHealthFilter).ToList();
+            }
             
             // Update process count
-            ProcessCountText.Text = $"{allProcesses.Count} of {allProcesses.Count} processes";
+            ProcessCountText.Text = _currentHealthFilter == "All" 
+                ? $"{allProcesses.Count} of {metrics.Processes.Count} processes"
+                : $"{allProcesses.Count} of {metrics.Processes.Count} processes ({_currentHealthFilter})";
 
             // Find top-level processes (those whose parent is not in the current list or parent is 0)
             var processIds = new HashSet<int>(allProcesses.Select(p => p.ProcessId));
@@ -726,6 +734,52 @@ namespace SystemResourceMonitor.Views
                 };
 
                 _ = dialog.ShowAsync();
+            }
+        }
+
+        private void HealthFilter_Click(object sender, PointerRoutedEventArgs e)
+        {
+            if (sender is Border border && border.Tag is string filterName)
+            {
+                _currentHealthFilter = filterName;
+
+                // Update filter button visual states
+                var allFilter = this.FindName("FilterAll") as Border;
+                var healthyFilter = this.FindName("FilterHealthy") as Border;
+                var unhealthyFilter = this.FindName("FilterUnhealthy") as Border;
+                var unknownFilter = this.FindName("FilterUnknown") as Border;
+
+                // Reset all to default style
+                if (allFilter != null)
+                {
+                    allFilter.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                    allFilter.BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 80, 80, 80));
+                }
+                if (healthyFilter != null)
+                {
+                    healthyFilter.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                    healthyFilter.BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 80, 80, 80));
+                }
+                if (unhealthyFilter != null)
+                {
+                    unhealthyFilter.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                    unhealthyFilter.BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 80, 80, 80));
+                }
+                if (unknownFilter != null)
+                {
+                    unknownFilter.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                    unknownFilter.BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 80, 80, 80));
+                }
+
+                // Highlight selected filter
+                if (border != null)
+                {
+                    border.Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(40, 0, 120, 212));
+                    border.BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 0, 120, 212));
+                }
+
+                // Refresh the UI
+                UpdateUI();
             }
         }
     }

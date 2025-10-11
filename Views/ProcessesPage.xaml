@@ -69,19 +69,19 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,20">
                         <TextBlock Text="HEALTH:" FontSize="12" FontWeight="SemiBold" Foreground="#718096" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         
-                        <Border Background="#FEF3C7" CornerRadius="8" Padding="12,6">
+                        <Border x:Name="FilterAll" Background="#FEF3C7" CornerRadius="8" Padding="12,6" PointerPressed="HealthFilter_Click" Tag="All">
                             <TextBlock Text="all" FontSize="12" FontWeight="SemiBold" Foreground="#2D3748"/>
                         </Border>
                         
-                        <Border Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,6">
+                        <Border x:Name="FilterHealthy" Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,6" PointerPressed="HealthFilter_Click" Tag="Healthy">
                             <TextBlock Text="Healthy" FontSize="12" Foreground="#718096"/>
                         </Border>
                         
-                        <Border Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,6">
+                        <Border x:Name="FilterUnhealthy" Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,6" PointerPressed="HealthFilter_Click" Tag="Unhealthy">
                             <TextBlock Text="Unhealthy" FontSize="12" Foreground="#718096"/>
                         </Border>
                         
-                        <Border Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,6">
+                        <Border x:Name="FilterUnknown" Background="Transparent" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,6" PointerPressed="HealthFilter_Click" Tag="Unknown">
                             <TextBlock Text="Unknown" FontSize="12" Foreground="#718096"/>
                         </Border>
                         
@@ -98,78 +98,115 @@
                         </StackPanel>
                     </StackPanel>
                     
-                    <!-- Process Table Header -->
-                    <Grid Background="#F9FAFB" Padding="16,12" Margin="0,0,0,8" CornerRadius="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="70"/>
-                            <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="90"/>
-                            <ColumnDefinition Width="110"/>
-                            <ColumnDefinition Width="110"/>
-                            <ColumnDefinition Width="100"/>
-                            <ColumnDefinition Width="110"/>
-                            <ColumnDefinition Width="90"/>
-                            <ColumnDefinition Width="120"/>
-                            <ColumnDefinition Width="60"/>
-                        </Grid.ColumnDefinitions>
-                        
-                        <Button x:Name="SortByPID" Grid.Column="0" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="SortHeader_Click" Tag="PID">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="PID" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                                <TextBlock x:Name="PIDSortIcon" Text="" FontSize="10" Foreground="#718096"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <Button x:Name="SortByName" Grid.Column="1" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="SortHeader_Click" Tag="Name">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="Process Name" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                                <TextBlock x:Name="NameSortIcon" Text="" FontSize="10" Foreground="#718096"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <Button x:Name="SortByCPU" Grid.Column="2" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="CPU">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="CPU %" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                                <TextBlock x:Name="CPUSortIcon" Text="▼" FontSize="10" Foreground="#718096"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <Button x:Name="SortByMemoryPercent" Grid.Column="3" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="MemoryPercent">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="Memory %" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                                <TextBlock x:Name="MemoryPercentSortIcon" Text="" FontSize="10" Foreground="#718096"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <Button x:Name="SortByMemory" Grid.Column="4" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="Memory">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="Memory" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                                <TextBlock x:Name="MemorySortIcon" Text="" FontSize="10" Foreground="#718096"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <Button x:Name="SortByThreads" Grid.Column="5" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="SortHeader_Click" Tag="Threads">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="Threads" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                                <TextBlock x:Name="ThreadsSortIcon" Text="" FontSize="10" Foreground="#718096"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <TextBlock Grid.Column="6" Text="Status" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                        <TextBlock Grid.Column="7" Text="Health" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                        
-                        <Button x:Name="SortByUser" Grid.Column="8" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="SortHeader_Click" Tag="User">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="User" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                                <TextBlock x:Name="UserSortIcon" Text="" FontSize="10" Foreground="#718096"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <TextBlock Grid.Column="9" Text="Actions" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                    </Grid>
-                    
-                    <!-- Process Rows -->
-                    <StackPanel x:Name="ProcessRowsContainer" Spacing="4">
+                    <!-- Process Table (Horizontal Scroll for smaller screens) -->
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel MinWidth="1000">
+                            <!-- Process Table Header -->
+                            <Grid Background="#F9FAFB" Padding="16,12" Margin="0,0,0,8" CornerRadius="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="2*"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="60"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <Button x:Name="SortByPID" Grid.Column="0" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="SortHeader_Click" Tag="PID">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="PID" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                        <TextBlock x:Name="PIDSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                                    </StackPanel>
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Process ID - Unique identifier for each process"/>
+                                    </ToolTipService.ToolTip>
+                                </Button>
+                                
+                                <Button x:Name="SortByName" Grid.Column="1" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="SortHeader_Click" Tag="Name">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="Process Name" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                        <TextBlock x:Name="NameSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                                    </StackPanel>
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Name of the executable or application"/>
+                                    </ToolTipService.ToolTip>
+                                </Button>
+                                
+                                <Button x:Name="SortByCPU" Grid.Column="2" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="CPU">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="CPU %" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                        <TextBlock x:Name="CPUSortIcon" Text="▼" FontSize="10" Foreground="#718096"/>
+                                    </StackPanel>
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Percentage of total CPU usage by this process"/>
+                                    </ToolTipService.ToolTip>
+                                </Button>
+                                
+                                <Button x:Name="SortByMemoryPercent" Grid.Column="3" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="MemoryPercent">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="Memory %" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                        <TextBlock x:Name="MemoryPercentSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                                    </StackPanel>
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Percentage of total system memory used by this process"/>
+                                    </ToolTipService.ToolTip>
+                                </Button>
+                                
+                                <Button x:Name="SortByMemory" Grid.Column="4" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" Click="SortHeader_Click" Tag="Memory">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="Memory" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                        <TextBlock x:Name="MemorySortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                                    </StackPanel>
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Actual memory (RAM) used by this process in megabytes"/>
+                                    </ToolTipService.ToolTip>
+                                </Button>
+                                
+                                <Button x:Name="SortByThreads" Grid.Column="5" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="SortHeader_Click" Tag="Threads">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="Threads" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                        <TextBlock x:Name="ThreadsSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                                    </StackPanel>
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Number of threads running in this process"/>
+                                    </ToolTipService.ToolTip>
+                                </Button>
+                                
+                                <TextBlock Grid.Column="6" Text="Status" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center">
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Current execution state (Running, Sleeping, etc.)"/>
+                                    </ToolTipService.ToolTip>
+                                </TextBlock>
+                                
+                                <TextBlock Grid.Column="7" Text="Health" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center">
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Process health based on resource usage and responsiveness"/>
+                                    </ToolTipService.ToolTip>
+                                </TextBlock>
+                                
+                                <Button x:Name="SortByUser" Grid.Column="8" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="SortHeader_Click" Tag="User">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="User" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
+                                        <TextBlock x:Name="UserSortIcon" Text="" FontSize="10" Foreground="#718096"/>
+                                    </StackPanel>
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Username of the process owner"/>
+                                    </ToolTipService.ToolTip>
+                                </Button>
+                                
+                                <TextBlock Grid.Column="9" Text="Actions" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center">
+                                    <ToolTipService.ToolTip>
+                                        <ToolTip Content="Process management actions (terminate, restart, etc.)"/>
+                                    </ToolTipService.ToolTip>
+                                </TextBlock>
+                            </Grid>
+                            
+                            <!-- Process Rows -->
+                            <StackPanel x:Name="ProcessRowsContainer" Spacing="4">
                         <!-- Process 1: nginx -->
                         <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
                             <Grid>
@@ -396,6 +433,8 @@
                             </Grid>
                         </Border>
                     </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
                 </StackPanel>
             </Border>
         </StackPanel>
