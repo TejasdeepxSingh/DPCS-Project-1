@@ -172,6 +172,7 @@ namespace SystemResourceMonitor.Views
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) }); // Priority
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
 
                 // PID
@@ -358,6 +359,40 @@ namespace SystemResourceMonitor.Views
                 Grid.SetColumn(userText, 8);
                 grid.Children.Add(userText);
 
+                // Priority (with color coding)
+                var priorityColor = process.Priority switch
+                {
+                    "Realtime" => Microsoft.UI.ColorHelper.FromArgb(255, 220, 38, 38), // Red
+                    "High" => Microsoft.UI.ColorHelper.FromArgb(255, 245, 158, 11),     // Orange
+                    "AboveNormal" => Microsoft.UI.ColorHelper.FromArgb(255, 59, 130, 246), // Blue
+                    "Normal" => Microsoft.UI.ColorHelper.FromArgb(255, 16, 185, 129),   // Green
+                    "BelowNormal" => Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150), // Gray
+                    "Idle" => Microsoft.UI.ColorHelper.FromArgb(255, 156, 163, 175),    // Light Gray
+                    _ => Microsoft.UI.ColorHelper.FromArgb(255, 113, 128, 150)
+                };
+
+                var priorityBorder = new Border
+                {
+                    Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(20, 
+                        priorityColor.R, priorityColor.G, priorityColor.B)),
+                    BorderBrush = new SolidColorBrush(priorityColor),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(8, 4, 8, 4),
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+
+                var priorityText = new TextBlock
+                {
+                    Text = process.Priority,
+                    FontSize = 11,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(priorityColor)
+                };
+                priorityBorder.Child = priorityText;
+                Grid.SetColumn(priorityBorder, 9);
+                grid.Children.Add(priorityBorder);
+
                 // Actions (kill button)
                 var actionsButton = new Button
                 {
@@ -373,7 +408,7 @@ namespace SystemResourceMonitor.Views
                     Tag = process.ProcessId // Store PID in Tag
                 };
                 actionsButton.Click += KillProcessButton_Click;
-                Grid.SetColumn(actionsButton, 9);
+                Grid.SetColumn(actionsButton, 10); // Changed from 9 to 10 to accommodate Priority column
                 grid.Children.Add(actionsButton);
 
                 border.Child = grid;
@@ -435,6 +470,22 @@ namespace SystemResourceMonitor.Views
                     break;
                 case "User":
                     sorted = ascending ? processes.OrderBy(p => p.UserName) : processes.OrderByDescending(p => p.UserName);
+                    break;
+                case "Priority":
+                    // Define priority order: Realtime > High > AboveNormal > Normal > BelowNormal > Idle
+                    var priorityOrder = new Dictionary<string, int>
+                    {
+                        { "Realtime", 6 },
+                        { "High", 5 },
+                        { "AboveNormal", 4 },
+                        { "Normal", 3 },
+                        { "BelowNormal", 2 },
+                        { "Idle", 1 },
+                        { "Unknown", 0 }
+                    };
+                    sorted = ascending 
+                        ? processes.OrderBy(p => priorityOrder.ContainsKey(p.Priority) ? priorityOrder[p.Priority] : 0)
+                        : processes.OrderByDescending(p => priorityOrder.ContainsKey(p.Priority) ? priorityOrder[p.Priority] : 0);
                     break;
                 default:
                     sorted = processes.OrderByDescending(p => p.CpuPercentage);
@@ -821,6 +872,28 @@ namespace SystemResourceMonitor.Views
 
                 // Refresh the UI
                 UpdateUI();
+            }
+        }
+
+        private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Disable button during refresh
+            if (RefreshButton != null)
+            {
+                RefreshButton.IsEnabled = false;
+            }
+
+            // Trigger manual refresh of monitoring service
+            if (_monitoringService != null)
+            {
+                await Task.Run(() => System.Threading.Thread.Sleep(500)); // Brief delay for visual feedback
+                UpdateUI();
+            }
+
+            // Re-enable button
+            if (RefreshButton != null)
+            {
+                RefreshButton.IsEnabled = true;
             }
         }
     }
