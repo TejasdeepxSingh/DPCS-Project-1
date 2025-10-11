@@ -106,9 +106,14 @@ namespace SystemResourceMonitor.Models
         public NetworkMetrics Network { get; set; } = new NetworkMetrics();
 
         /// <summary>
-        /// All running processes
-        /// </summary>
-        public List<ProcessInfo> Processes { get; set; } = new List<ProcessInfo>();
+    /// All running processes
+    /// </summary>
+    public List<ProcessInfo> Processes { get; set; } = new List<ProcessInfo>();
+
+    /// <summary>
+    /// All Windows services (running or stopped)
+    /// </summary>
+    public List<ServiceInfo> Services { get; set; } = new List<ServiceInfo>();
 
         /// <summary>
         /// Total number of processes

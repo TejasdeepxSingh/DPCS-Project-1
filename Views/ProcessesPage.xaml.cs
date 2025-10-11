@@ -5,50 +5,76 @@ using Microsoft.UI.Xaml.Shapes;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI;
 using System;
+using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Linq;
 using System.Collections.Generic;
 using SystemResourceMonitor.Services;
 using SystemResourceMonitor.Models;
+using SystemResourceMonitor.Utils;
+using Windows.UI;
+using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Media.Imaging;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace SystemResourceMonitor.Views
 {
     public sealed partial class ProcessesPage : Page
     {
         private SystemMonitoringService? _monitoringService;
+        private readonly HashSet<int> _expandedProcesses = new();
+        private int _rowCounter = 0;
         private string _currentSortColumn = "CPU";
         private bool _sortAscending = false;
-        private HashSet<int> _expandedProcesses = new HashSet<int>();
-        private int _rowCounter = 0;
-        private string _currentHealthFilter = "All"; // Track health filter
-        private string _currentTemplate = "All Processes"; // Track active template
-        private ContentDialog? _currentDialog; // Track open dialog
+        private string _searchText = string.Empty;
+        private string _currentTemplate = "All Processes";
+        private string _currentHealthFilter = "All";
+        private ContentDialog? _currentDialog;
+        private GridLength[] _sharedCols = Array.Empty<GridLength>();
+        private static readonly string LogFilePath = "app_debug.log";
+    private CancellationTokenSource? _uiRefreshCts;
+    private DateTime _lastUiUpdate = DateTime.MinValue;
+    private static readonly TimeSpan UiDebounceDelay = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan UiMinInterval = TimeSpan.FromMilliseconds(600);
 
         public ProcessesPage()
         {
             this.InitializeComponent();
             this.Loaded += ProcessesPage_Loaded;
             this.Unloaded += ProcessesPage_Unloaded;
+
+            // Mirror header column widths for rows
+            _sharedCols = new[]
+            {
+                new GridLength(70),
+                new GridLength(2, GridUnitType.Star),
+                new GridLength(90),
+                new GridLength(110),
+                new GridLength(110),
+                new GridLength(100),
+                new GridLength(110),
+                new GridLength(90),
+                new GridLength(120),
+                new GridLength(100),
+                new GridLength(60)
+            };
         }
 
-        private void ProcessesPage_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        private void ProcessesPage_Loaded(object sender, RoutedEventArgs e)
         {
-            // Get the monitoring service
             _monitoringService = App.MonitoringService;
-            
             if (_monitoringService != null)
             {
-                // Subscribe to property changes
                 _monitoringService.PropertyChanged += MonitoringService_PropertyChanged;
-                
-                // Initial update
-                UpdateUI();
             }
+            UpdateUI();
         }
 
-        private void ProcessesPage_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        private void ProcessesPage_Unloaded(object sender, RoutedEventArgs e)
         {
-            // Unsubscribe when page is unloaded
             if (_monitoringService != null)
             {
                 _monitoringService.PropertyChanged -= MonitoringService_PropertyChanged;
@@ -59,67 +85,142 @@ namespace SystemResourceMonitor.Views
         {
             if (e.PropertyName == nameof(SystemMonitoringService.CurrentMetrics))
             {
-                DispatcherQueue.TryEnqueue(() => UpdateUI());
+                DispatcherQueue.TryEnqueue(() => ScheduleUpdateUI());
             }
+        }
+
+        private void ScheduleUpdateUI()
+        {
+            try
+            {
+                // Throttle if updates are too frequent
+                var now = DateTime.UtcNow;
+                if (now - _lastUiUpdate < UiMinInterval)
+                {
+                    // fall through to debounce below
+                }
+
+                _uiRefreshCts?.Cancel();
+                _uiRefreshCts = new CancellationTokenSource();
+                var token = _uiRefreshCts.Token;
+
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await Task.Delay(UiDebounceDelay, token);
+                        if (token.IsCancellationRequested) return;
+                        DispatcherQueue.TryEnqueue(() =>
+                        {
+                            _lastUiUpdate = DateTime.UtcNow;
+                            UpdateUI();
+                        });
+                    }
+                    catch (TaskCanceledException) { }
+                    catch { }
+                }, token);
+            }
+            catch { }
         }
 
         private void UpdateUI()
         {
-            if (_monitoringService?.CurrentMetrics == null) return;
-
-            var metrics = _monitoringService.CurrentMetrics;
-
-            // Clear existing process rows
-            ProcessRowsContainer.Children.Clear();
-            _rowCounter = 0; // Reset row counter for alternating colors
-
-            // Get all processes and apply filters
-            var allProcesses = metrics.Processes.ToList();
-            
-            // Apply template filter first
-            allProcesses = ApplyTemplateFilter(allProcesses);
-            
-            // Then apply health filter
-            if (_currentHealthFilter != "All")
+            try
             {
-                allProcesses = allProcesses.Where(p => p.Health == _currentHealthFilter).ToList();
+                if (_monitoringService?.CurrentMetrics == null)
+                {
+                    return;
+                }
+
+                var metrics = _monitoringService.CurrentMetrics;
+
+                // Update services tab
+                try
+                {
+                    if (ServicesList != null)
+                    {
+                        ServicesList.ItemsSource = metrics.Services ?? new List<ServiceInfo>();
+                    }
+                    if (ServicesCountText != null)
+                    {
+                        var svcCount = metrics.Services?.Count ?? 0;
+                        ServicesCountText.Text = $"{svcCount} service{(svcCount == 1 ? string.Empty : "s")}";
+                    }
+                }
+                catch { }
+
+                // Prepare process list
+                var processes = metrics.Processes ?? new List<ProcessInfo>();
+                var totalCount = processes.Count;
+
+                // Apply template filter
+                IEnumerable<ProcessInfo> filtered = processes;
+                switch (_currentTemplate)
+                {
+                    case "High CPU Processes":
+                        filtered = filtered.Where(p => p.CpuPercentage > 50);
+                        break;
+                    case "High Memory Processes":
+                        filtered = filtered.Where(p => p.MemoryPercentage > 30);
+                        break;
+                    case "System Processes":
+                        filtered = filtered.Where(p => string.IsNullOrEmpty(p.UserName) || p.UserName.Equals("SYSTEM", StringComparison.OrdinalIgnoreCase));
+                        break;
+                    case "User Processes":
+                        filtered = filtered.Where(p => !string.IsNullOrEmpty(p.UserName) && !p.UserName.Equals("SYSTEM", StringComparison.OrdinalIgnoreCase));
+                        break;
+                    case "Processes with Children":
+                        filtered = filtered.Where(p => (p.ChildProcesses?.Any() ?? false));
+                        break;
+                    case "All Processes":
+                    default:
+                        break;
+                }
+
+                // Health filter
+                filtered = _currentHealthFilter switch
+                {
+                    "Healthy" => filtered.Where(p => p.Health == "Healthy"),
+                    "Unhealthy" => filtered.Where(p => p.Health == "Unhealthy"),
+                    "Unknown" => filtered.Where(p => string.IsNullOrEmpty(p.Health) || p.Health == "Unknown"),
+                    _ => filtered
+                };
+
+                // Search filter
+                if (!string.IsNullOrWhiteSpace(_searchText))
+                {
+                    var term = _searchText.Trim();
+                    filtered = filtered.Where(p =>
+                        (p.Name?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                        p.ProcessId.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        (p.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+                }
+
+                // Sort
+                var sorted = SortProcesses(filtered, _currentSortColumn, _sortAscending);
+
+                // Render
+                _rowCounter = 0;
+                ProcessRowsContainer.Children.Clear();
+                foreach (var p in sorted)
+                {
+                    AddProcessRow(p, 0);
+                }
+
+                var filteredCount = sorted.Count;
+                if (ProcessCountText != null)
+                {
+                    ProcessCountText.Text = $"{filteredCount} of {totalCount} processes";
+                }
+
+                if (EmptyProcessesState != null)
+                {
+                    EmptyProcessesState.Visibility = filteredCount == 0 ? Visibility.Visible : Visibility.Collapsed;
+                }
+
+                UpdateSortIndicators();
             }
-            
-            // Update process count with filter info
-            var filterInfo = "";
-            if (_currentTemplate != "All Processes") filterInfo += $" [{_currentTemplate}]";
-            if (_currentHealthFilter != "All") filterInfo += $" ({_currentHealthFilter})";
-            
-            ProcessCountText.Text = $"{allProcesses.Count} of {metrics.Processes.Count} processes{filterInfo}";
-
-            // Find top-level processes (those whose parent is not in the current list or parent is 0)
-            var processIds = new HashSet<int>(allProcesses.Select(p => p.ProcessId));
-            var topLevelProcesses = allProcesses.Where(p => 
-                !p.ParentProcessId.HasValue || p.ParentProcessId == 0 || !processIds.Contains(p.ParentProcessId.Value)
-            ).ToList();
-
-            // Sort top-level processes
-            var sortedTopLevel = SortProcesses(topLevelProcesses, _currentSortColumn, _sortAscending);
-
-            // Create process rows recursively (showing hierarchy)
-            foreach (var process in sortedTopLevel)
-            {
-                AddProcessRow(process, 0); // 0 = root level indentation
-            }
-        }
-
-        private List<ProcessInfo> ApplyTemplateFilter(List<ProcessInfo> processes)
-        {
-            return _currentTemplate switch
-            {
-                "High CPU Processes" => processes.Where(p => p.CpuPercentage > 50).ToList(),
-                "High Memory Processes" => processes.Where(p => p.MemoryPercentage > 30).ToList(),
-                "System Processes" => processes.Where(p => string.IsNullOrEmpty(p.UserName) || p.UserName == "System" || p.UserName.StartsWith("NT AUTHORITY", StringComparison.OrdinalIgnoreCase)).ToList(),
-                "User Processes" => processes.Where(p => !string.IsNullOrEmpty(p.UserName) && p.UserName != "System" && !p.UserName.StartsWith("NT AUTHORITY", StringComparison.OrdinalIgnoreCase)).ToList(),
-                "Processes with Children" => processes.Where(p => p.ChildProcesses != null && p.ChildProcesses.Any()).ToList(),
-                "All Processes" => processes,
-                _ => processes
-            };
+            catch { }
         }
 
         private void AddProcessRow(ProcessInfo process, int indentLevel)
@@ -163,17 +264,8 @@ namespace SystemResourceMonitor.Views
                 };
 
                 var grid = new Grid();
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) }); // Priority
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
+                foreach (var g in _sharedCols)
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = g });
 
                 // PID
                 var pidText = new TextBlock
@@ -200,7 +292,10 @@ namespace SystemResourceMonitor.Views
                 {
                     var indent = new Border
                     {
-                        Width = indentLevel * 20
+                        Width = indentLevel * 16,
+                        BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 229, 231, 235)),
+                        BorderThickness = new Thickness(0, 0, 1, 0),
+                        Margin = new Thickness(0, 0, 6, 0)
                     };
                     namePanel.Children.Add(indent);
                 }
@@ -213,7 +308,8 @@ namespace SystemResourceMonitor.Views
                         Content = isExpanded ? "▼" : "▶",
                         Background = new SolidColorBrush(Colors.Transparent),
                         BorderThickness = new Thickness(0),
-                        FontSize = 10,
+                        FontSize = 12,
+                        Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 71, 85, 105)),
                         Padding = new Thickness(4, 0, 4, 0),
                         Tag = process.ProcessId
                     };
@@ -227,6 +323,32 @@ namespace SystemResourceMonitor.Views
                     namePanel.Children.Add(spacer);
                 }
 
+                // Small file icon from executable path, fallback to generic
+                Image? procIconImg = null;
+                try
+                {
+                    var bmp = IconHelper.GetIconFromExecutable(process.ExecutablePath);
+                    if (bmp != null)
+                    {
+                        procIconImg = new Image { Width = 16, Height = 16, Source = bmp, Margin = new Thickness(4,0,4,0) };
+                        namePanel.Children.Add(procIconImg);
+                    }
+                    else
+                    {
+                        var icon = new FontIcon
+                        {
+                            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe MDL2 Assets"),
+                            Glyph = "\xE7C3",
+                            FontSize = 12,
+                            Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 100, 116, 139)),
+                            Margin = new Thickness(4,0,4,0),
+                            VerticalAlignment = VerticalAlignment.Center
+                        };
+                        namePanel.Children.Add(icon);
+                    }
+                }
+                catch { }
+
                 var nameText = new TextBlock
                 {
                     Text = process.Name,
@@ -238,9 +360,13 @@ namespace SystemResourceMonitor.Views
                 };
                 
                 // Add tooltip if process hosts Windows Services
-                if (!string.IsNullOrEmpty(process.ServiceNames))
+                if (process.HostedServices != null && process.HostedServices.Count > 0)
                 {
-                    ToolTipService.SetToolTip(nameText, $"Windows Services:\n{process.ServiceNames}");
+                    var serviceLines = process.HostedServices
+                        .Select(s => $"• {s.DisplayName} ({s.StatusNormalized})")
+                        .ToList();
+                    var tooltip = string.Join("\n", serviceLines);
+                    ToolTipService.SetToolTip(nameText, $"Windows Services:\n{tooltip}");
                 }
                 
                 namePanel.Children.Add(nameText);
@@ -394,22 +520,30 @@ namespace SystemResourceMonitor.Views
                 grid.Children.Add(priorityBorder);
 
                 // Actions (kill button)
-                var actionsButton = new Button
+                var actionsBtn = new Button
                 {
-                    Content = "×",
                     Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 239, 68, 68)),
                     Foreground = new SolidColorBrush(Colors.White),
                     BorderThickness = new Thickness(0),
-                    FontSize = 20,
-                    FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                     HorizontalAlignment = HorizontalAlignment.Center,
-                    Padding = new Thickness(10, 2, 10, 2),
-                    CornerRadius = new CornerRadius(4),
-                    Tag = process.ProcessId // Store PID in Tag
+                    Padding = new Thickness(8, 4, 8, 4),
+                    CornerRadius = new CornerRadius(6),
+                    Tag = process.ProcessId
                 };
-                actionsButton.Click += KillProcessButton_Click;
-                Grid.SetColumn(actionsButton, 10); // Changed from 9 to 10 to accommodate Priority column
-                grid.Children.Add(actionsButton);
+                ToolTipService.SetToolTip(actionsBtn, "Terminate process");
+                actionsBtn.Content = new FontIcon { FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe MDL2 Assets"), Glyph = "\xE74D" }; // terminate icon
+
+                // Build actions menu
+                var menu = new MenuFlyout();
+                var killItem = new MenuFlyoutItem { Text = "Terminate", Tag = process.ProcessId };
+                var killTreeItem = new MenuFlyoutItem { Text = "Terminate with children", Tag = process.ProcessId };
+                killItem.Click += KillMenuItem_Click;
+                killTreeItem.Click += KillTreeMenuItem_Click;
+                menu.Items.Add(killItem);
+                menu.Items.Add(killTreeItem);
+                actionsBtn.Flyout = menu;
+                Grid.SetColumn(actionsBtn, 10);
+                grid.Children.Add(actionsBtn);
 
                 border.Child = grid;
                 ProcessRowsContainer.Children.Add(border);
@@ -444,7 +578,19 @@ namespace SystemResourceMonitor.Views
             }
         }
 
-        private List<ProcessInfo> SortProcesses(List<ProcessInfo> processes, string sortColumn, bool ascending)
+        private void ProcessRowsScroll_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
+        {
+            try
+            {
+                if (ProcessHeaderScroll != null && ProcessRowsScroll != null)
+                {
+                    ProcessHeaderScroll.ChangeView(ProcessRowsScroll.HorizontalOffset, null, null, true);
+                }
+            }
+            catch { }
+        }
+
+        private List<ProcessInfo> SortProcesses(IEnumerable<ProcessInfo> processes, string sortColumn, bool ascending)
         {
             IOrderedEnumerable<ProcessInfo> sorted;
 
@@ -483,7 +629,7 @@ namespace SystemResourceMonitor.Views
                         { "Idle", 1 },
                         { "Unknown", 0 }
                     };
-                    sorted = ascending 
+                    sorted = ascending
                         ? processes.OrderBy(p => priorityOrder.ContainsKey(p.Priority) ? priorityOrder[p.Priority] : 0)
                         : processes.OrderByDescending(p => priorityOrder.ContainsKey(p.Priority) ? priorityOrder[p.Priority] : 0);
                     break;
@@ -528,6 +674,7 @@ namespace SystemResourceMonitor.Views
             MemorySortIcon.Text = "";
             ThreadsSortIcon.Text = "";
             UserSortIcon.Text = "";
+            PrioritySortIcon.Text = "";
 
             // Set the current sort indicator
             string arrow = _sortAscending ? "▲" : "▼";
@@ -555,8 +702,289 @@ namespace SystemResourceMonitor.Views
                 case "User":
                     UserSortIcon.Text = arrow;
                     break;
+                case "Priority":
+                    PrioritySortIcon.Text = arrow;
+                    break;
             }
         }
+
+        /* Priority insights methods temporarily disabled while Priority tab is commented out
+        private void UpdatePriorityInsights(List<ProcessInfo> processes)
+        {
+            _priorityGroups.Clear();
+
+            if (processes.Count == 0)
+            {
+                PriorityBucketsList.ItemsSource = null;
+                PrioritySummaryText.Text = "No processes available to analyze.";
+                ResetPriorityDetailPanel();
+                return;
+            }
+
+            var totalCpu = processes.Sum(p => Math.Max(p.CpuPercentage, 0));
+            var totalMemory = processes.Sum(p => Math.Max(p.MemoryMB, 0));
+
+            var groupDisplays = processes
+                .GroupBy(p => NormalizePriority(p.Priority))
+                .Select(group =>
+                {
+                    var metadata = GetPriorityMetadata(group.Key);
+                    return CreatePriorityGroupDisplay(group.ToList(), metadata, totalCpu, totalMemory);
+                })
+                .OrderBy(g => g.SortOrder)
+                .ToList();
+
+            foreach (var display in groupDisplays)
+            {
+                _priorityGroups.Add(display);
+            }
+
+            var distinctPriorities = _priorityGroups.Count;
+            var totalProcesses = processes.Count;
+
+            if (_priorityGroups.Count > 0)
+            {
+                var cpuLeader = totalCpu > 0
+                    ? _priorityGroups.OrderByDescending(g => g.TotalCpu).FirstOrDefault()
+                    : null;
+
+                var countLeader = _priorityGroups.OrderByDescending(g => g.ProcessCount).First();
+
+                if (cpuLeader != null && totalCpu > 0)
+                {
+                    PrioritySummaryText.Text = $"{totalProcesses} processes across {distinctPriorities} priority classes. {cpuLeader.PriorityLabel} workloads consume {cpuLeader.CpuUtilizationPercent:0.0}% of tracked CPU.";
+                }
+                else
+                {
+                    var share = (double)countLeader.ProcessCount / totalProcesses * 100;
+                    PrioritySummaryText.Text = $"{totalProcesses} processes across {distinctPriorities} priority classes. {countLeader.PriorityLabel} hosts {share:0.0}% of them.";
+                }
+            }
+            else
+            {
+                PrioritySummaryText.Text = "No processes available to analyze.";
+            }
+
+            _suppressPrioritySelection = true;
+            PriorityBucketsList.ItemsSource = null;
+            PriorityBucketsList.ItemsSource = _priorityGroups;
+
+            PriorityGroupDisplay? targetSelection = null;
+
+            if (!string.IsNullOrEmpty(_activePriorityKey))
+            {
+                targetSelection = _priorityGroups.FirstOrDefault(g => g.PriorityKey == _activePriorityKey);
+            }
+
+            targetSelection ??= _priorityGroups.FirstOrDefault();
+
+            PriorityBucketsList.SelectedItem = targetSelection;
+            _suppressPrioritySelection = false;
+
+            if (targetSelection != null)
+            {
+                ApplyPrioritySelection(targetSelection);
+            }
+            else
+            {
+                ResetPriorityDetailPanel();
+            }
+        }
+
+        private void PriorityBucketsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_suppressPrioritySelection)
+            {
+                return;
+            }
+
+            if (PriorityBucketsList.SelectedItem is PriorityGroupDisplay display)
+            {
+                _activePriorityKey = display.PriorityKey;
+                ApplyPrioritySelection(display);
+            }
+            else
+            {
+                _activePriorityKey = string.Empty;
+                ResetPriorityDetailPanel();
+            }
+        }
+
+        private void ApplyPrioritySelection(PriorityGroupDisplay display)
+        {
+            SelectedPriorityAccent.Fill = display.AccentBrush;
+            SelectedPriorityTitle.Text = display.PriorityLabel;
+            SelectedPriorityDescription.Text = display.Description;
+
+            PriorityCountValue.Text = display.ProcessCount.ToString();
+            PriorityCpuValue.Text = $"{display.AverageCpu:0.0}%";
+            PriorityMemoryValue.Text = $"{display.AverageMemoryMB:0.0} MB";
+
+            PriorityMetricsGrid.Visibility = Visibility.Visible;
+            PriorityProcessesList.Visibility = Visibility.Visible;
+            PriorityProcessesList.ItemsSource = display.Processes;
+        }
+
+        private void ResetPriorityDetailPanel()
+        {
+            SelectedPriorityAccent.Fill = new SolidColorBrush(ColorHelper.FromArgb(255, 59, 130, 246));
+            SelectedPriorityTitle.Text = "Select a priority to view details";
+            SelectedPriorityDescription.Text = string.Empty;
+            PriorityCountValue.Text = "—";
+            PriorityCpuValue.Text = "—";
+            PriorityMemoryValue.Text = "—";
+            PriorityMetricsGrid.Visibility = Visibility.Collapsed;
+            PriorityProcessesList.Visibility = Visibility.Collapsed;
+            PriorityProcessesList.ItemsSource = null;
+            _activePriorityKey = string.Empty;
+        }
+
+        private static string NormalizePriority(string priority)
+        {
+            if (string.IsNullOrWhiteSpace(priority))
+            {
+                return "Unknown";
+            }
+
+            var normalized = new string(priority.Where(char.IsLetter).ToArray()).ToLowerInvariant();
+
+            return normalized switch
+            {
+                "realtime" or "realt" => "Realtime",
+                "high" => "High",
+                "abovenormal" => "AboveNormal",
+                "normal" => "Normal",
+                "belownormal" => "BelowNormal",
+                "idle" => "Idle",
+                "low" => "BelowNormal",
+                _ => "Unknown"
+            };
+        }
+
+        private PriorityGroupDisplay CreatePriorityGroupDisplay(List<ProcessInfo> processes, PriorityMetadata metadata, double totalCpu, double totalMemory)
+        {
+            var processCount = processes.Count;
+            var totalCpuGroup = processes.Sum(p => Math.Max(p.CpuPercentage, 0));
+            var averageCpu = processCount > 0 ? totalCpuGroup / processCount : 0;
+            var totalMemoryGroup = processes.Sum(p => Math.Max(p.MemoryMB, 0));
+            var averageMemory = processCount > 0 ? totalMemoryGroup / processCount : 0;
+
+            var accentBrush = new SolidColorBrush(metadata.AccentColor);
+            var backgroundBrush = new SolidColorBrush(ColorHelper.FromArgb(32, metadata.AccentColor.R, metadata.AccentColor.G, metadata.AccentColor.B));
+
+            var orderedProcesses = processes
+                .OrderByDescending(p => p.CpuPercentage)
+                .ThenByDescending(p => p.MemoryMB)
+                .ThenBy(p => p.Name)
+                .ToList();
+
+            var processDisplays = orderedProcesses.Select(p =>
+            {
+                var displayName = string.IsNullOrWhiteSpace(p.Description) ? p.Name : p.Description;
+                var serviceSummary = p.ServiceSummary;
+                return new PriorityProcessDisplay
+                {
+                    ProcessId = p.ProcessId,
+                    DisplayName = displayName,
+                    PidText = $"PID {p.ProcessId}",
+                    CpuText = $"{p.CpuPercentage:0.0}%",
+                    MemoryText = $"{p.MemoryMB:0.0} MB",
+                    ThreadText = p.ThreadCount == 1 ? "1 thread" : $"{p.ThreadCount} threads",
+                    ServiceSummary = serviceSummary,
+                    HasServices = !string.IsNullOrWhiteSpace(serviceSummary)
+                };
+            }).ToList();
+
+            var cpuSummary = totalCpu > 0
+                ? $"{totalCpuGroup:0.0}% of CPU • avg {averageCpu:0.0}%"
+                : $"avg {averageCpu:0.0}% CPU";
+
+            var memorySummary = totalMemory > 0
+                ? $"{totalMemoryGroup:0.0} MB memory • avg {averageMemory:0.0} MB"
+                : $"avg {averageMemory:0.0} MB memory";
+
+            var cpuUtilizationPercent = totalCpu > 0 ? Math.Clamp((totalCpuGroup / totalCpu) * 100, 0, 100) : 0;
+
+            return new PriorityGroupDisplay
+            {
+                PriorityKey = metadata.Key,
+                PriorityLabel = metadata.Label,
+                Description = metadata.Description,
+                AccentBrush = accentBrush,
+                BackgroundBrush = backgroundBrush,
+                SortOrder = metadata.SortOrder,
+                ProcessCount = processCount,
+                ProcessCountText = processCount == 1 ? "1 process" : $"{processCount} processes",
+                TotalCpu = totalCpuGroup,
+                AverageCpu = averageCpu,
+                TotalMemoryMB = totalMemoryGroup,
+                AverageMemoryMB = averageMemory,
+                CpuUtilizationPercent = cpuUtilizationPercent,
+                CpuSummary = cpuSummary,
+                MemorySummary = memorySummary,
+                Processes = processDisplays
+            };
+        }
+
+        private PriorityMetadata GetPriorityMetadata(string key)
+        {
+            if (PriorityMetadataMap.TryGetValue(key, out var metadata))
+            {
+                return metadata;
+            }
+
+            return PriorityMetadataMap["Unknown"];
+        }
+
+        private static readonly IReadOnlyDictionary<string, PriorityMetadata> PriorityMetadataMap = new Dictionary<string, PriorityMetadata>
+        {
+            ["Realtime"] = new PriorityMetadata(
+                "Realtime",
+                "Realtime",
+                "Reserved for the most critical tasks. Even short spikes can starve other work, so monitor closely.",
+                ColorHelper.FromArgb(255, 239, 68, 68),
+                0),
+            ["High"] = new PriorityMetadata(
+                "High",
+                "High",
+                "High-priority workloads should be compute intensive services that must pre-empt normal tasks.",
+                ColorHelper.FromArgb(255, 249, 115, 22),
+                1),
+            ["AboveNormal"] = new PriorityMetadata(
+                "AboveNormal",
+                "Above Normal",
+                "Slightly elevated priority for interactive or latency-sensitive processes.",
+                ColorHelper.FromArgb(255, 245, 158, 11),
+                2),
+            ["Normal"] = new PriorityMetadata(
+                "Normal",
+                "Normal",
+                "Balanced workload class. Most desktop apps and services should run here.",
+                ColorHelper.FromArgb(255, 59, 130, 246),
+                3),
+            ["BelowNormal"] = new PriorityMetadata(
+                "BelowNormal",
+                "Below Normal",
+                "Background or maintenance work that can yield to interactive tasks.",
+                ColorHelper.FromArgb(255, 99, 102, 241),
+                4),
+            ["Idle"] = new PriorityMetadata(
+                "Idle",
+                "Idle",
+                "Long-running tasks that should only execute when nothing else needs CPU time.",
+                ColorHelper.FromArgb(255, 107, 114, 128),
+                5),
+            ["Unknown"] = new PriorityMetadata(
+                "Unknown",
+                "Other / Unknown",
+                "Processes that do not report a standard priority or are still being classified.",
+                ColorHelper.FromArgb(255, 148, 163, 184),
+                6)
+        };
+
+    private sealed record PriorityMetadata(string Key, string Label, string Description, Color AccentColor, int SortOrder);
+    */
+    // End of disabled priority insights methods
 
         private async void KillProcessButton_Click(object sender, RoutedEventArgs e)
         {
@@ -647,28 +1075,156 @@ namespace SystemResourceMonitor.Views
             }
         }
 
+        private void KillMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuFlyoutItem item && item.Tag is int processId)
+            {
+                _ = KillViaDialog(processId, killWithChildren: false);
+            }
+        }
+
+        private void KillTreeMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuFlyoutItem item && item.Tag is int processId)
+            {
+                _ = KillViaDialog(processId, killWithChildren: true);
+            }
+        }
+
+        private async Task KillViaDialog(int processId, bool killWithChildren)
+        {
+            try
+            {
+                var process = System.Diagnostics.Process.GetProcessById(processId);
+                var processInfo = _monitoringService?.CurrentMetrics?.Processes.FirstOrDefault(p => p.ProcessId == processId);
+                var hasChildren = processInfo?.ChildProcesses != null && processInfo.ChildProcesses.Any();
+
+                string contentMessage = killWithChildren
+                    ? $"Are you sure you want to terminate '{process.ProcessName}' (PID: {processId}) and all its child processes?"
+                    : $"Are you sure you want to terminate '{process.ProcessName}' (PID: {processId})?";
+
+                var dialog = new ContentDialog
+                {
+                    Title = "Terminate Process",
+                    Content = contentMessage,
+                    PrimaryButtonText = killWithChildren ? "Terminate with Children" : "Terminate",
+                    CloseButtonText = "Cancel",
+                    DefaultButton = ContentDialogButton.Close,
+                    XamlRoot = this.XamlRoot
+                };
+
+                var result = await dialog.ShowAsync();
+                if (result == ContentDialogResult.Primary)
+                {
+                    if (killWithChildren)
+                    {
+                        // attempt to kill tree regardless; ignore if no children
+                        TryKillProcess(processId, entireTree: true);
+                    }
+                    else
+                    {
+                        TryKillProcess(processId, entireTree: false);
+                    }
+
+                    var successDialog = new ContentDialog
+                    {
+                        Title = "Process Terminated",
+                        Content = killWithChildren && hasChildren
+                            ? $"Process '{process.ProcessName}' and its child processes have been terminated."
+                            : $"Process '{process.ProcessName}' has been terminated successfully.",
+                        CloseButtonText = "OK",
+                        XamlRoot = this.XamlRoot
+                    };
+                    await successDialog.ShowAsync();
+                    UpdateUI();
+                }
+            }
+            catch (Exception ex)
+            {
+                var errorDialog = new ContentDialog
+                {
+                    Title = "Error",
+                    Content = $"Failed to terminate process: {ex.Message}",
+                    CloseButtonText = "OK",
+                    XamlRoot = this.XamlRoot
+                };
+                await errorDialog.ShowAsync();
+            }
+        }
+
+        private void Search_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (sender is TextBox tb)
+            {
+                _searchText = tb.Text ?? string.Empty;
+                UpdateUI();
+            }
+        }
+
         private void KillProcessTree(int processId)
         {
             try
             {
-                var processInfo = _monitoringService?.CurrentMetrics?.Processes.FirstOrDefault(p => p.ProcessId == processId);
-                
-                // Recursively kill all children first
-                if (processInfo?.ChildProcesses != null)
-                {
-                    foreach (var child in processInfo.ChildProcesses)
-                    {
-                        KillProcessTree(child.ProcessId);
-                    }
-                }
+                // Prefer OS-assisted tree kill for robustness
+                TryKillProcess(processId, entireTree: true);
+            }
+            catch { }
+        }
 
-                // Then kill this process
+        private bool TryKillProcess(int pid, bool entireTree)
+        {
+            try
+            {
+                var proc = System.Diagnostics.Process.GetProcessById(pid);
                 try
                 {
-                    var proc = System.Diagnostics.Process.GetProcessById(processId);
-                    proc.Kill();
+                    // Use built-in tree kill when available
+                    proc.Kill(entireProcessTree: entireTree);
+                    LogDebug($"Kill success via Process.Kill pid={pid} tree={entireTree}");
+                    return true;
                 }
-                catch { }
+                catch
+                {
+                    // Fall back to taskkill which handles tree with /T and force with /F
+                    var args = $"/PID {pid} {(entireTree ? "/T " : string.Empty)}/F";
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "taskkill.exe",
+                        Arguments = args,
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+                    using var tk = Process.Start(psi);
+                    if (tk == null)
+                    {
+                        LogDebug($"Kill failed to start taskkill pid={pid} tree={entireTree}");
+                        return false;
+                    }
+                    if (!tk.WaitForExit(5000))
+                    {
+                        try { tk.Kill(); } catch { }
+                        LogDebug($"Kill timed out taskkill pid={pid} tree={entireTree}");
+                        return false;
+                    }
+                    LogDebug($"Kill via taskkill exitCode={tk.ExitCode} pid={pid} tree={entireTree}");
+                    return tk.ExitCode == 0;
+                }
+            }
+            catch
+            {
+                LogDebug($"Kill threw exception pid={pid} tree={entireTree}");
+                return false;
+            }
+        }
+
+        private void LogDebug(string message)
+        {
+            try
+            {
+                var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}";
+                File.AppendAllText(LogFilePath, line);
             }
             catch { }
         }
@@ -881,20 +1437,72 @@ namespace SystemResourceMonitor.Views
             if (RefreshButton != null)
             {
                 RefreshButton.IsEnabled = false;
+                if (RefreshSpinner != null) RefreshSpinner.IsActive = true;
+                if (RefreshIcon != null) RefreshIcon.Opacity = 0.0;
             }
 
             // Trigger manual refresh of monitoring service
             if (_monitoringService != null)
             {
-                await Task.Run(() => System.Threading.Thread.Sleep(500)); // Brief delay for visual feedback
-                UpdateUI();
+                await Task.Run(() => System.Threading.Thread.Sleep(250)); // Brief delay for visual feedback
+                ScheduleUpdateUI();
             }
 
             // Re-enable button
             if (RefreshButton != null)
             {
                 RefreshButton.IsEnabled = true;
+                if (RefreshSpinner != null) RefreshSpinner.IsActive = false;
+                if (RefreshIcon != null) RefreshIcon.Opacity = 1.0;
             }
+        }
+        /* Priority display classes disabled while Priority tab is commented out
+        public sealed class PriorityGroupDisplay
+        {
+            public string PriorityKey { get; init; } = string.Empty;
+            public string PriorityLabel { get; init; } = string.Empty;
+            public string Description { get; init; } = string.Empty;
+            public SolidColorBrush? AccentBrush { get; init; }
+            public SolidColorBrush? BackgroundBrush { get; init; }
+            public int SortOrder { get; init; }
+            public int ProcessCount { get; init; }
+            public string ProcessCountText { get; init; } = string.Empty;
+            public double TotalCpu { get; init; }
+            public double AverageCpu { get; init; }
+            public double TotalMemoryMB { get; init; }
+            public double AverageMemoryMB { get; init; }
+            public double CpuUtilizationPercent { get; init; }
+            public string CpuSummary { get; init; } = string.Empty;
+            public string MemorySummary { get; init; } = string.Empty;
+            public IReadOnlyList<PriorityProcessDisplay> Processes { get; init; } = Array.Empty<PriorityProcessDisplay>();
+        }
+
+        public sealed class PriorityProcessDisplay
+        {
+            public int ProcessId { get; init; }
+            public string DisplayName { get; init; } = string.Empty;
+            public string PidText { get; init; } = string.Empty;
+            public string CpuText { get; init; } = string.Empty;
+            public string MemoryText { get; init; } = string.Empty;
+            public string ThreadText { get; init; } = string.Empty;
+            public string ServiceSummary { get; init; } = string.Empty;
+            public bool HasServices { get; init; }
+        }
+        */
+    }
+
+    public sealed class FileIconConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language)
+        {
+            var path = value as string;
+            var img = IconHelper.GetIconFromExecutable(path);
+            return img ?? new BitmapImage();
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, string language)
+        {
+            throw new NotImplementedException();
         }
     }
 }

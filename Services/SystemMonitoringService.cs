@@ -27,7 +27,7 @@ namespace SystemResourceMonitor.Services
         // Timer for periodic updates
         private Timer? _updateTimer;
         private bool _isRunning = false;
-        private TimeSpan _updateInterval = TimeSpan.FromSeconds(1);
+    private TimeSpan _updateInterval = TimeSpan.FromSeconds(2);
         private readonly DispatcherQueue? _dispatcherQueue;
 
         // Current metrics
@@ -162,6 +162,8 @@ namespace SystemResourceMonitor.Services
                 var processesTask = Task.Run(async () => metrics.Processes = await _processMonitor.GetProcessesAsync());
 
                 await Task.WhenAll(cpuTask, memoryTask, diskTask, networkTask, processesTask);
+
+                metrics.Services = _processMonitor.LastServices.ToList();
 
                 // Calculate aggregate values
                 metrics.TotalThreads = metrics.Processes.Sum(p => p.ThreadCount);

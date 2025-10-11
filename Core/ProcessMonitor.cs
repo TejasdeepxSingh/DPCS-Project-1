@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Management;
-using System.ServiceProcess;
 using System.Threading.Tasks;
 using SystemResourceMonitor.Models;
 
@@ -16,6 +15,20 @@ namespace SystemResourceMonitor.Core
     {
         private Dictionary<int, ProcessSample> _previousSamples = new Dictionary<int, ProcessSample>();
         private DateTime _lastSampleTime = DateTime.Now;
+        private List<ServiceInfo> _lastServices = new List<ServiceInfo>();
+        // Caches and cooldowns to reduce WMI pressure
+        private readonly Dictionary<int, (string UserName, DateTime Ts)> _userCache = new();
+        private DateTime _lastUserRefresh = DateTime.MinValue;
+        private readonly TimeSpan _userRefreshInterval = TimeSpan.FromSeconds(15);
+
+        private DateTime _lastServiceRefresh = DateTime.MinValue;
+        private readonly TimeSpan _serviceRefreshInterval = TimeSpan.FromSeconds(10);
+
+        private DateTime _lastTreeBuild = DateTime.MinValue;
+        private readonly TimeSpan _treeRefreshInterval = TimeSpan.FromSeconds(3);
+        private Dictionary<int, List<int>> _cachedParentChildMap = new Dictionary<int, List<int>>();
+
+        public IReadOnlyList<ServiceInfo> LastServices => _lastServices;
 
         private class ProcessSample
         {
@@ -139,14 +152,83 @@ namespace SystemResourceMonitor.Core
 
                 _lastSampleTime = currentTime;
 
-                // Try to get usernames using WMI (expensive operation, done for all processes)
-                await EnrichWithUsernames(processList);
+                // Apply usernames from cache and refresh periodically
+                if ((currentTime - _lastUserRefresh) >= _userRefreshInterval)
+                {
+                    await EnrichWithUsernames(processList);
+                    _lastUserRefresh = currentTime;
+                }
+                else
+                {
+                    // Use cached values when available
+                    foreach (var p in processList)
+                    {
+                        if (_userCache.TryGetValue(p.ProcessId, out var entry))
+                        {
+                            p.UserName = entry.UserName;
+                        }
+                        else
+                        {
+                            p.UserName = p.IsSystemProcess ? "SYSTEM" : "Unknown";
+                        }
+                    }
+                }
 
-                // Build parent-child process relationships
-                BuildProcessTree(processList);
+                // Build/refresh parent-child mapping less frequently
+                if ((currentTime - _lastTreeBuild) >= _treeRefreshInterval)
+                {
+                    BuildProcessTree(processList);
+                    _lastTreeBuild = currentTime;
+                }
+                else
+                {
+                    // Use cached parent-child map to populate children
+                    try
+                    {
+                        var dict = processList.ToDictionary(p => p.ProcessId, p => p);
+                        foreach (var p in processList)
+                        {
+                            if (_cachedParentChildMap.TryGetValue(p.ProcessId, out var childIds))
+                            {
+                                p.ChildProcesses = childIds.Where(id => dict.ContainsKey(id)).Select(id => dict[id]).ToList();
+                            }
+                            else
+                            {
+                                p.ChildProcesses = new List<ProcessInfo>();
+                            }
+                        }
+                    }
+                    catch { }
+                }
 
-                // Enrich with Windows Service information
-                EnrichWithServiceInfo(processList);
+                // Enrich services less frequently and reuse mapping
+                if ((currentTime - _lastServiceRefresh) >= _serviceRefreshInterval)
+                {
+                    EnrichWithServiceInfo(processList);
+                    _lastServiceRefresh = currentTime;
+                }
+                else
+                {
+                    // Map existing cached services to current processes
+                    try
+                    {
+                        var servicesByPid = _lastServices
+                            .GroupBy(s => s.ProcessId)
+                            .ToDictionary(g => g.Key, g => g.ToList());
+                        foreach (var p in processList)
+                        {
+                            if (servicesByPid.TryGetValue(p.ProcessId, out var hosted))
+                            {
+                                p.HostedServices = hosted;
+                            }
+                            else
+                            {
+                                p.HostedServices = new List<ServiceInfo>();
+                            }
+                        }
+                    }
+                    catch { }
+                }
             }
             catch (Exception ex)
             {
@@ -159,7 +241,7 @@ namespace SystemResourceMonitor.Core
         /// <summary>
         /// Build parent-child process tree relationships
         /// </summary>
-        private void BuildProcessTree(List<ProcessInfo> processes)
+    private void BuildProcessTree(List<ProcessInfo> processes)
         {
             try
             {
@@ -167,7 +249,7 @@ namespace SystemResourceMonitor.Core
                 var processDict = processes.ToDictionary(p => p.ProcessId, p => p);
 
                 // Get parent-child relationships using WMI
-                var parentChildMap = new Dictionary<int, List<int>>();
+        var parentChildMap = new Dictionary<int, List<int>>();
 
                 using var searcher = new ManagementObjectSearcher("SELECT ProcessId, ParentProcessId FROM Win32_Process");
                 foreach (ManagementObject obj in searcher.Get())
@@ -191,6 +273,9 @@ namespace SystemResourceMonitor.Core
                     }
                     catch { }
                 }
+
+                // Cache map for reuse between calls
+                _cachedParentChildMap = parentChildMap;
 
                 // Now populate ChildProcesses for each process
                 foreach (var process in processes)
@@ -244,7 +329,7 @@ namespace SystemResourceMonitor.Core
             {
                 try
                 {
-                    var query = "SELECT ProcessId, ExecutablePath FROM Win32_Process";
+                    var query = "SELECT ProcessId FROM Win32_Process";
                     using var searcher = new ManagementObjectSearcher(query);
                     var processOwners = new Dictionary<int, string>();
 
@@ -274,16 +359,25 @@ namespace SystemResourceMonitor.Core
                         catch { }
                     }
 
-                    // Apply usernames to processes
+                    // Apply usernames to processes and cache
                     foreach (var process in processes)
                     {
                         if (processOwners.ContainsKey(process.ProcessId))
                         {
-                            process.UserName = processOwners[process.ProcessId];
+                            var name = processOwners[process.ProcessId];
+                            process.UserName = name;
+                            _userCache[process.ProcessId] = (name, DateTime.Now);
                         }
                         else
                         {
-                            process.UserName = process.IsSystemProcess ? "SYSTEM" : "Unknown";
+                            if (_userCache.TryGetValue(process.ProcessId, out var entry))
+                            {
+                                process.UserName = entry.UserName;
+                            }
+                            else
+                            {
+                                process.UserName = process.IsSystemProcess ? "SYSTEM" : "Unknown";
+                            }
                         }
                     }
                 }
@@ -328,48 +422,54 @@ namespace SystemResourceMonitor.Core
         {
             try
             {
-                var services = ServiceController.GetServices();
-                var servicesByPid = new Dictionary<int, List<string>>();
+                var services = new List<ServiceInfo>();
+                var servicesByPid = new Dictionary<int, List<ServiceInfo>>();
 
-                // Use WMI to get service PIDs
-                using var searcher = new ManagementObjectSearcher("SELECT Name, ProcessId, State, DisplayName FROM Win32_Service");
+                using var searcher = new ManagementObjectSearcher("SELECT Name, DisplayName, ProcessId, State, StartMode, InstallDate, PathName FROM Win32_Service");
                 foreach (ManagementObject obj in searcher.Get())
                 {
                     try
                     {
-                        int pid = Convert.ToInt32(obj["ProcessId"]);
-                        if (pid > 0)
+                        var service = new ServiceInfo
                         {
-                            string displayName = obj["DisplayName"]?.ToString() ?? obj["Name"]?.ToString() ?? "Unknown Service";
-                            string state = obj["State"]?.ToString() ?? "Unknown";
-                            
-                            if (!servicesByPid.ContainsKey(pid))
+                            Name = obj["Name"]?.ToString() ?? string.Empty,
+                            DisplayName = obj["DisplayName"]?.ToString() ?? string.Empty,
+                            Status = obj["State"]?.ToString() ?? "Unknown",
+                            StartType = obj["StartMode"]?.ToString() ?? "Unknown",
+                            ProcessId = obj["ProcessId"] != null ? Convert.ToInt32(obj["ProcessId"]) : 0,
+                            InstallDate = obj["InstallDate"] != null ? ManagementDateTimeConverter.ToDateTime(obj["InstallDate"].ToString()) : null,
+                            ExecutablePath = obj["PathName"]?.ToString() ?? string.Empty
+                        };
+
+                        services.Add(service);
+
+                        if (service.ProcessId > 0)
+                        {
+                            if (!servicesByPid.TryGetValue(service.ProcessId, out var list))
                             {
-                                servicesByPid[pid] = new List<string>();
+                                list = new List<ServiceInfo>();
+                                servicesByPid[service.ProcessId] = list;
                             }
-                            servicesByPid[pid].Add($"{displayName} ({state})");
+                            list.Add(service);
                         }
                     }
-                    catch { }
+                    catch (Exception innerEx)
+                    {
+                        Debug.WriteLine($"Error reading service info: {innerEx.Message}");
+                    }
                 }
 
-                // Apply service information to processes
+                _lastServices = services;
+
                 foreach (var process in processes)
                 {
-                    if (servicesByPid.ContainsKey(process.ProcessId))
+                    if (servicesByPid.TryGetValue(process.ProcessId, out var hosted))
                     {
-                        var serviceNames = servicesByPid[process.ProcessId];
-                        process.ServiceNames = string.Join(", ", serviceNames);
-                        
-                        // Update name to show it's hosting services
-                        if (serviceNames.Count == 1)
-                        {
-                            process.Name = $"{process.Name} [Service: {serviceNames[0]}]";
-                        }
-                        else if (serviceNames.Count > 1)
-                        {
-                            process.Name = $"{process.Name} [Services: {serviceNames.Count}]";
-                        }
+                        process.HostedServices = hosted;
+                    }
+                    else
+                    {
+                        process.HostedServices = new List<ServiceInfo>();
                     }
                 }
             }

@@ -94,9 +94,29 @@ namespace SystemResourceMonitor.Models
         public bool IsSystemProcess { get; set; }
 
         /// <summary>
-        /// Windows Services running in this process (if any)
+        /// Windows Services hosted by this process
         /// </summary>
-        public string ServiceNames { get; set; } = "";
+        public List<ServiceInfo> HostedServices { get; set; } = new();
+
+        /// <summary>
+        /// Friendly summary of hosted services
+        /// </summary>
+        public string ServiceSummary
+        {
+            get
+            {
+                if (HostedServices == null || HostedServices.Count == 0)
+                    return string.Empty;
+
+                if (HostedServices.Count == 1)
+                {
+                    var service = HostedServices[0];
+                    return $"{service.DisplayName} ({service.StatusNormalized})";
+                }
+
+                return $"{HostedServices.Count} services running";
+            }
+        }
 
         /// <summary>
         /// Child processes (sub-processes)
