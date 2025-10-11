@@ -235,6 +235,13 @@ namespace SystemResourceMonitor.Views
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
+                
+                // Add tooltip if process hosts Windows Services
+                if (!string.IsNullOrEmpty(process.ServiceNames))
+                {
+                    ToolTipService.SetToolTip(nameText, $"Windows Services:\n{process.ServiceNames}");
+                }
+                
                 namePanel.Children.Add(nameText);
 
                 Grid.SetColumn(namePanel, 1);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Management;
+using System.ServiceProcess;
 using System.Threading.Tasks;
 using SystemResourceMonitor.Models;
 
@@ -143,6 +144,9 @@ namespace SystemResourceMonitor.Core
 
                 // Build parent-child process relationships
                 BuildProcessTree(processList);
+
+                // Enrich with Windows Service information
+                EnrichWithServiceInfo(processList);
             }
             catch (Exception ex)
             {
@@ -315,6 +319,64 @@ namespace SystemResourceMonitor.Core
         {
             var processes = await GetProcessesAsync();
             return processes.OrderByDescending(p => p.MemoryBytes).Take(count).ToList();
+        }
+
+        /// <summary>
+        /// Enrich processes with Windows Service information
+        /// </summary>
+        private void EnrichWithServiceInfo(List<ProcessInfo> processes)
+        {
+            try
+            {
+                var services = ServiceController.GetServices();
+                var servicesByPid = new Dictionary<int, List<string>>();
+
+                // Use WMI to get service PIDs
+                using var searcher = new ManagementObjectSearcher("SELECT Name, ProcessId, State, DisplayName FROM Win32_Service");
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    try
+                    {
+                        int pid = Convert.ToInt32(obj["ProcessId"]);
+                        if (pid > 0)
+                        {
+                            string displayName = obj["DisplayName"]?.ToString() ?? obj["Name"]?.ToString() ?? "Unknown Service";
+                            string state = obj["State"]?.ToString() ?? "Unknown";
+                            
+                            if (!servicesByPid.ContainsKey(pid))
+                            {
+                                servicesByPid[pid] = new List<string>();
+                            }
+                            servicesByPid[pid].Add($"{displayName} ({state})");
+                        }
+                    }
+                    catch { }
+                }
+
+                // Apply service information to processes
+                foreach (var process in processes)
+                {
+                    if (servicesByPid.ContainsKey(process.ProcessId))
+                    {
+                        var serviceNames = servicesByPid[process.ProcessId];
+                        process.ServiceNames = string.Join(", ", serviceNames);
+                        
+                        // Update name to show it's hosting services
+                        if (serviceNames.Count == 1)
+                        {
+                            process.Name = $"{process.Name} [Service: {serviceNames[0]}]";
+                        }
+                        else if (serviceNames.Count > 1)
+                        {
+                            process.Name = $"{process.Name} [Services: {serviceNames.Count}]";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error enriching service info: {ex.Message}");
+            }
         }
     }
 }

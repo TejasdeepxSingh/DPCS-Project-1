@@ -94,6 +94,11 @@ namespace SystemResourceMonitor.Models
         public bool IsSystemProcess { get; set; }
 
         /// <summary>
+        /// Windows Services running in this process (if any)
+        /// </summary>
+        public string ServiceNames { get; set; } = "";
+
+        /// <summary>
         /// Child processes (sub-processes)
         /// </summary>
         public List<ProcessInfo> ChildProcesses { get; set; } = new List<ProcessInfo>();
