@@ -102,14 +102,22 @@ namespace SystemResourceMonitor.Core
                         if (!process.Responding)
                         {
                             processInfo.Health = "Unhealthy";
+                            processInfo.HealthReason = "⚠️ Process is not responding";
                         }
-                        else if (processInfo.CpuPercentage > 80 || processInfo.MemoryPercentage > 50)
+                        else if (processInfo.CpuPercentage > 80)
                         {
                             processInfo.Health = "Unhealthy";
+                            processInfo.HealthReason = $"⚠️ High CPU usage: {processInfo.CpuPercentage:F1}% (threshold: >80%)";
+                        }
+                        else if (processInfo.MemoryPercentage > 50)
+                        {
+                            processInfo.Health = "Unhealthy";
+                            processInfo.HealthReason = $"⚠️ High memory usage: {processInfo.MemoryPercentage:F1}% (threshold: >50%)";
                         }
                         else
                         {
                             processInfo.Health = "Healthy";
+                            processInfo.HealthReason = $"✓ Normal operation\nCPU: {processInfo.CpuPercentage:F1}% (threshold: ≤80%)\nMemory: {processInfo.MemoryPercentage:F1}% (threshold: ≤50%)\nResponding: Yes";
                         }
 
                         processList.Add(processInfo);
@@ -130,8 +138,8 @@ namespace SystemResourceMonitor.Core
 
                 _lastSampleTime = currentTime;
 
-                // Try to get usernames using WMI (expensive operation, done selectively)
-                await EnrichWithUsernames(processList.Take(50).ToList());
+                // Try to get usernames using WMI (expensive operation, done for all processes)
+                await EnrichWithUsernames(processList);
 
                 // Build parent-child process relationships
                 BuildProcessTree(processList);
@@ -241,11 +249,22 @@ namespace SystemResourceMonitor.Core
                         try
                         {
                             int pid = Convert.ToInt32(obj["ProcessId"]);
-                            string[] owner = new string[2];
-                            obj.InvokeMethod("GetOwner", owner);
+                            string[] owner = new string[2]; // [0] = User, [1] = Domain
+                            var result = obj.InvokeMethod("GetOwner", owner);
+                            
                             if (!string.IsNullOrEmpty(owner[0]))
                             {
-                                processOwners[pid] = owner[0];
+                                // Include domain if available and not the local machine
+                                if (!string.IsNullOrEmpty(owner[1]) && 
+                                    owner[1] != Environment.MachineName &&
+                                    !owner[1].Equals("NT AUTHORITY", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    processOwners[pid] = $"{owner[1]}\\{owner[0]}";
+                                }
+                                else
+                                {
+                                    processOwners[pid] = owner[0];
+                                }
                             }
                         }
                         catch { }

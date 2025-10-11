@@ -21,6 +21,8 @@ namespace SystemResourceMonitor.Views
         private HashSet<int> _expandedProcesses = new HashSet<int>();
         private int _rowCounter = 0;
         private string _currentHealthFilter = "All"; // Track health filter
+        private string _currentTemplate = "All Processes"; // Track active template
+        private ContentDialog? _currentDialog; // Track open dialog
 
         public ProcessesPage()
         {
@@ -71,17 +73,24 @@ namespace SystemResourceMonitor.Views
             ProcessRowsContainer.Children.Clear();
             _rowCounter = 0; // Reset row counter for alternating colors
 
-            // Get all processes and apply health filter
+            // Get all processes and apply filters
             var allProcesses = metrics.Processes.ToList();
+            
+            // Apply template filter first
+            allProcesses = ApplyTemplateFilter(allProcesses);
+            
+            // Then apply health filter
             if (_currentHealthFilter != "All")
             {
                 allProcesses = allProcesses.Where(p => p.Health == _currentHealthFilter).ToList();
             }
             
-            // Update process count
-            ProcessCountText.Text = _currentHealthFilter == "All" 
-                ? $"{allProcesses.Count} of {metrics.Processes.Count} processes"
-                : $"{allProcesses.Count} of {metrics.Processes.Count} processes ({_currentHealthFilter})";
+            // Update process count with filter info
+            var filterInfo = "";
+            if (_currentTemplate != "All Processes") filterInfo += $" [{_currentTemplate}]";
+            if (_currentHealthFilter != "All") filterInfo += $" ({_currentHealthFilter})";
+            
+            ProcessCountText.Text = $"{allProcesses.Count} of {metrics.Processes.Count} processes{filterInfo}";
 
             // Find top-level processes (those whose parent is not in the current list or parent is 0)
             var processIds = new HashSet<int>(allProcesses.Select(p => p.ProcessId));
@@ -97,6 +106,20 @@ namespace SystemResourceMonitor.Views
             {
                 AddProcessRow(process, 0); // 0 = root level indentation
             }
+        }
+
+        private List<ProcessInfo> ApplyTemplateFilter(List<ProcessInfo> processes)
+        {
+            return _currentTemplate switch
+            {
+                "High CPU Processes" => processes.Where(p => p.CpuPercentage > 50).ToList(),
+                "High Memory Processes" => processes.Where(p => p.MemoryPercentage > 30).ToList(),
+                "System Processes" => processes.Where(p => string.IsNullOrEmpty(p.UserName) || p.UserName == "System" || p.UserName.StartsWith("NT AUTHORITY", StringComparison.OrdinalIgnoreCase)).ToList(),
+                "User Processes" => processes.Where(p => !string.IsNullOrEmpty(p.UserName) && p.UserName != "System" && !p.UserName.StartsWith("NT AUTHORITY", StringComparison.OrdinalIgnoreCase)).ToList(),
+                "Processes with Children" => processes.Where(p => p.ChildProcesses != null && p.ChildProcesses.Any()).ToList(),
+                "All Processes" => processes,
+                _ => processes
+            };
         }
 
         private void AddProcessRow(ProcessInfo process, int indentLevel)
@@ -305,6 +328,13 @@ namespace SystemResourceMonitor.Views
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 };
+                
+                // Add tooltip explaining health status
+                if (!string.IsNullOrEmpty(process.HealthReason))
+                {
+                    ToolTipService.SetToolTip(healthEllipse, process.HealthReason);
+                }
+                
                 Grid.SetColumn(healthEllipse, 7);
                 grid.Children.Add(healthEllipse);
 
@@ -686,6 +716,8 @@ namespace SystemResourceMonitor.Views
 
             foreach (var template in templates)
             {
+                var isActive = template.Name == _currentTemplate;
+                
                 var button = new Button
                 {
                     Content = new StackPanel
@@ -699,15 +731,20 @@ namespace SystemResourceMonitor.Views
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Left,
                     Padding = new Thickness(12, 8, 12, 8),
-                    Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 249, 250, 251)),
-                    BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 226, 232, 240)),
+                    Background = new SolidColorBrush(isActive 
+                        ? Microsoft.UI.ColorHelper.FromArgb(255, 219, 234, 254)
+                        : Microsoft.UI.ColorHelper.FromArgb(255, 249, 250, 251)),
+                    BorderBrush = new SolidColorBrush(isActive
+                        ? Microsoft.UI.ColorHelper.FromArgb(255, 59, 130, 246)
+                        : Microsoft.UI.ColorHelper.FromArgb(255, 226, 232, 240)),
+                    BorderThickness = new Thickness(isActive ? 2 : 1),
                     Tag = template.Name
                 };
                 button.Click += TemplateOption_Click;
                 templateContent.Children.Add(button);
             }
 
-            var dialog = new ContentDialog
+            _currentDialog = new ContentDialog
             {
                 Title = "Process Filter Templates",
                 Content = new ScrollViewer { Content = templateContent, MaxHeight = 500 },
@@ -715,25 +752,22 @@ namespace SystemResourceMonitor.Views
                 XamlRoot = this.XamlRoot
             };
 
-            await dialog.ShowAsync();
+            await _currentDialog.ShowAsync();
+            _currentDialog = null;
         }
 
         private void TemplateOption_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button button && button.Tag is string templateName)
             {
-                // For now, just show a message. In a full implementation, you'd filter the process list
-                var message = $"Template '{templateName}' would filter the process list accordingly.\n\n(Full filtering implementation can be added based on requirements)";
+                // Update the current template
+                _currentTemplate = templateName;
                 
-                var dialog = new ContentDialog
-                {
-                    Title = "Template Selected",
-                    Content = message,
-                    CloseButtonText = "OK",
-                    XamlRoot = this.XamlRoot
-                };
-
-                _ = dialog.ShowAsync();
+                // Close the dialog
+                _currentDialog?.Hide();
+                
+                // Refresh the UI with the new filter
+                UpdateUI();
             }
         }
 

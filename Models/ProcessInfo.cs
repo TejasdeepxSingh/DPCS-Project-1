@@ -84,6 +84,11 @@ namespace SystemResourceMonitor.Models
         public string Health { get; set; } = "Healthy";
 
         /// <summary>
+        /// Reason for health status (alert details)
+        /// </summary>
+        public string HealthReason { get; set; } = "";
+
+        /// <summary>
         /// Whether this is a system process
         /// </summary>
         public bool IsSystemProcess { get; set; }
