@@ -36,12 +36,6 @@ namespace SystemResourceMonitor.Views
             SetActiveTab(CpuMemoryTabBorder, CpuMemoryTabIcon, CpuMemoryTabText);
         }
 
-        private void DiskNetworkTab_Click(object sender, PointerRoutedEventArgs e)
-        {
-            ContentFrame.Navigate(typeof(DiskNetworkPage));
-            SetActiveTab(DiskNetworkTabBorder, DiskNetworkTabIcon, DiskNetworkTabText);
-        }
-
         private void ProcessesTab_Click(object sender, PointerRoutedEventArgs e)
         {
             ContentFrame.Navigate(typeof(ProcessesPage));
@@ -79,12 +73,6 @@ namespace SystemResourceMonitor.Views
             CpuMemoryTabIcon.Foreground = _inactiveColor;
             CpuMemoryTabText.Foreground = _inactiveColor;
             CpuMemoryTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
-
-            // Disk & Network Tab
-            DiskNetworkTabBorder.BorderBrush = _transparentBrush;
-            DiskNetworkTabIcon.Foreground = _inactiveColor;
-            DiskNetworkTabText.Foreground = _inactiveColor;
-            DiskNetworkTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
 
             // Processes Tab
             ProcessesTabBorder.BorderBrush = _transparentBrush;

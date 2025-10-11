@@ -110,9 +110,22 @@ namespace SystemResourceMonitor.Views
             MemoryCachedValue.Text = $"{metrics.Memory.CachedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
             MemoryCachedProgressBar.Value = cachedPercent;
 
+            // Disk Activity
+            DiskActivityValue.Text = $"{metrics.Disk.ActivityPercentage:F1}%";
+            DiskReadSpeed.Text = $"{metrics.Disk.ReadMBPerSecond:F1} MB/s";
+            DiskWriteSpeed.Text = $"{metrics.Disk.WriteMBPerSecond:F1} MB/s";
+
+            // Network Activity
+            double totalNetworkMbps = metrics.Network.TotalMbps;
+            NetworkActivityValue.Text = $"{totalNetworkMbps:F1} Mbps";
+            NetworkSendRate.Text = $"{metrics.Network.TotalSentMbps:F1} Mbps";
+            NetworkReceiveRate.Text = $"{metrics.Network.TotalReceivedMbps:F1} Mbps";
+
             // Draw charts
             DrawSparkline(CpuChart, metrics.CpuHistory, Color.FromArgb(255, 59, 130, 246));
             DrawSparkline(MemoryChart, metrics.MemoryHistory, Color.FromArgb(255, 16, 185, 129));
+            DrawSparkline(DiskChart, metrics.DiskHistory, Color.FromArgb(255, 245, 158, 11));
+            DrawSparkline(NetworkChart, metrics.NetworkHistory, Color.FromArgb(255, 139, 92, 246));
         }
 
         private void DrawSparkline(Canvas canvas, List<double> data, Color lineColor)

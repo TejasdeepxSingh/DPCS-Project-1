@@ -67,15 +67,7 @@
                 <Border x:Name="CpuMemoryTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="CpuMemoryTab_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon x:Name="CpuMemoryTabIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="16" Foreground="#718096"/>
-                        <TextBlock x:Name="CpuMemoryTabText" Text="CPU &amp; Memory" FontSize="14" Foreground="#718096"/>
-                    </StackPanel>
-                </Border>
-                
-                <!-- Disk & Network Tab -->
-                <Border x:Name="DiskNetworkTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="DiskNetworkTab_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon x:Name="DiskNetworkTabIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xEDA2;" FontSize="16" Foreground="#718096"/>
-                        <TextBlock x:Name="DiskNetworkTabText" Text="Disk &amp; Network" FontSize="14" Foreground="#718096"/>
+                        <TextBlock x:Name="CpuMemoryTabText" Text="Performance" FontSize="14" Foreground="#718096"/>
                     </StackPanel>
                 </Border>
                 

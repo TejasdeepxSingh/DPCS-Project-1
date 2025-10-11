@@ -170,6 +170,80 @@
                 </StackPanel>
             </Border>
             
+            <!-- Disk & Network Activity -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                
+                <!-- Disk Activity -->
+                <Border Grid.Column="0" Background="White" CornerRadius="12" Padding="24" Margin="0,0,8,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#FEF3C7" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEDA2;" FontSize="20" Foreground="#F59E0B"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Disk Activity" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="Read/Write operations" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+                        
+                        <TextBlock x:Name="DiskActivityValue" Text="23.5%" FontSize="48" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,12"/>
+                        <Canvas x:Name="DiskChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+                        
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Read Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="DiskReadSpeed" Text="45.2 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Write Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="DiskWriteSpeed" Text="28.7 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                
+                <!-- Network Activity -->
+                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="24">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#EDE9FE" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE968;" FontSize="20" Foreground="#8B5CF6"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Network Activity" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="Send/Receive throughput" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+                        
+                        <TextBlock x:Name="NetworkActivityValue" Text="4.7 Mbps" FontSize="48" FontWeight="Bold" Foreground="#8B5CF6" Margin="0,0,0,12"/>
+                        <Canvas x:Name="NetworkChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+                        
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Send Rate" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="NetworkSendRate" Text="2.4 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Receive Rate" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="NetworkReceiveRate" Text="5.8 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            
             <!-- Memory Breakdown -->
             <Border Background="White" CornerRadius="12" Padding="24">
                 <StackPanel>
@@ -210,242 +284,6 @@
                         </StackPanel>
                         <TextBlock x:Name="MemoryCachedValue" Grid.Column="1" Text="2.4 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
                     </Grid>
-                </StackPanel>
-            </Border>
-            
-            <!-- Processes & Sub-processes Table -->
-            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,20,0,20">
-                <StackPanel>
-                    <Grid Margin="0,0,0,20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
-                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE9F5;" FontSize="20" Foreground="#3B82F6"/>
-                            <TextBlock Text="Processes &amp; Sub-processes" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Text="19 processes" FontSize="14" Foreground="#718096" VerticalAlignment="Center"/>
-                    </Grid>
-                    
-                    <!-- Process Table Header -->
-                    <Grid Background="#F9FAFB" Padding="16,12" Margin="0,0,0,8" CornerRadius="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="80"/>
-                            <ColumnDefinition Width="100"/>
-                            <ColumnDefinition Width="80"/>
-                            <ColumnDefinition Width="80"/>
-                            <ColumnDefinition Width="100"/>
-                            <ColumnDefinition Width="60"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Name" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                        <TextBlock Grid.Column="1" Text="PID" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="2" Text="Status" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                        <TextBlock Grid.Column="3" Text="CPU %" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="4" Text="Memory" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="5" Text="Threads" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="6" Text="Priority" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                    </Grid>
-                    
-                    <!-- Process Rows -->
-                    <StackPanel Spacing="4">
-                        <!-- Process 1: dwm.exe -->
-                        <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="60"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="dwm.exe" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="1456" FontSize="14" Foreground="#3B82F6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="2" Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="Running" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
-                                </Border>
-                                <TextBlock Grid.Column="3" Text="2.1%" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="4" Text="98,765" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="5" Text="16" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="6" Background="#FEE2E2" CornerRadius="8" Padding="6,2" HorizontalAlignment="Center">
-                                    <TextBlock Text="High" FontSize="11" FontWeight="SemiBold" Foreground="#EF4444"/>
-                                </Border>
-                            </Grid>
-                        </Border>
-                        
-                        <!-- Process 2: explorer.exe -->
-                        <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="60"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="explorer.exe" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="2156" FontSize="14" Foreground="#3B82F6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="2" Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="Running" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
-                                </Border>
-                                <TextBlock Grid.Column="3" Text="1.8%" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="4" Text="156,789" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="5" Text="45" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="6" Background="#DBEAFE" CornerRadius="8" Padding="6,2" HorizontalAlignment="Center">
-                                    <TextBlock Text="Normal" FontSize="11" FontWeight="SemiBold" Foreground="#3B82F6"/>
-                                </Border>
-                            </Grid>
-                        </Border>
-                        
-                        <!-- Process 3: MsMpEng.exe -->
-                        <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="60"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76E;" FontSize="12" Foreground="#718096"/>
-                                    <TextBlock Text="MsMpEng.exe" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                                    <Border Background="#E2E8F0" CornerRadius="10" Width="20" Height="20">
-                                        <TextBlock Text="1" FontSize="10" FontWeight="SemiBold" Foreground="#2D3748" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Text="3456" FontSize="14" Foreground="#3B82F6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="2" Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="Running" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
-                                </Border>
-                                <TextBlock Grid.Column="3" Text="1.5%" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="4" Text="234,567" FontSize="14" Foreground="#F59E0B" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="5" Text="24" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="6" Background="#DBEAFE" CornerRadius="8" Padding="6,2" HorizontalAlignment="Center">
-                                    <TextBlock Text="Normal" FontSize="11" FontWeight="SemiBold" Foreground="#3B82F6"/>
-                                </Border>
-                            </Grid>
-                        </Border>
-                        
-                        <!-- Process 4: System -->
-                        <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="100"/>
-                                    <ColumnDefinition Width="60"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="System" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="4" FontSize="14" Foreground="#3B82F6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="2" Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="Running" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
-                                </Border>
-                                <TextBlock Grid.Column="3" Text="0.2%" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="4" Text="204" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="5" Text="234" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="6" Background="#FEE2E2" CornerRadius="8" Padding="6,2" HorizontalAlignment="Center">
-                                    <TextBlock Text="High" FontSize="11" FontWeight="SemiBold" Foreground="#EF4444"/>
-                                </Border>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-            
-            <!-- Running Services Table -->
-            <Border Background="White" CornerRadius="12" Padding="24">
-                <StackPanel>
-                    <Grid Margin="0,0,0,20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
-                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE73A;" FontSize="20" Foreground="#10B981"/>
-                            <TextBlock Text="Running Services" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Text="13/15 running" FontSize="14" Foreground="#718096" VerticalAlignment="Center"/>
-                    </Grid>
-                    
-                    <!-- Service Table Header -->
-                    <Grid Background="#F9FAFB" Padding="16,12" Margin="0,0,0,8" CornerRadius="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="3*"/>
-                            <ColumnDefinition Width="80"/>
-                            <ColumnDefinition Width="120"/>
-                            <ColumnDefinition Width="120"/>
-                            <ColumnDefinition Width="100"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Service Name" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                        <TextBlock Grid.Column="1" Text="Description" FontSize="12" FontWeight="SemiBold" Foreground="#718096"/>
-                        <TextBlock Grid.Column="2" Text="PID" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                        <TextBlock Grid.Column="3" Text="Status" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                        <TextBlock Grid.Column="4" Text="Group" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center"/>
-                        <TextBlock Grid.Column="5" Text="Avg CPU %" FontSize="12" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Right"/>
-                    </Grid>
-                    
-                    <!-- Service Rows -->
-                    <StackPanel Spacing="4">
-                        <!-- Service 1: Windows Update -->
-                        <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*"/>
-                                    <ColumnDefinition Width="3*"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="120"/>
-                                    <ColumnDefinition Width="120"/>
-                                    <ColumnDefinition Width="100"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Windows Update" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="Enables the detection, download, and installation o..." FontSize="12" Foreground="#718096" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Grid.Column="2" Text="1024" FontSize="14" Foreground="#3B82F6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="3" Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="Running" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
-                                </Border>
-                                <Border Grid.Column="4" Background="#F3F4F6" CornerRadius="8" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="System" FontSize="11" FontWeight="SemiBold" Foreground="#718096"/>
-                                </Border>
-                                <TextBlock Grid.Column="5" Text="0.2%" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-                        
-                        <!-- Service 2: Windows Defender -->
-                        <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*"/>
-                                    <ColumnDefinition Width="3*"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="120"/>
-                                    <ColumnDefinition Width="120"/>
-                                    <ColumnDefinition Width="100"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Windows Defender" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="Helps protect your PC against malware and other thr..." FontSize="12" Foreground="#718096" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Grid.Column="2" Text="3456" FontSize="14" Foreground="#3B82F6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                <Border Grid.Column="3" Background="#D1FAE5" CornerRadius="12" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="Running" FontSize="11" FontWeight="SemiBold" Foreground="#10B981"/>
-                                </Border>
-                                <Border Grid.Column="4" Background="#F3F4F6" CornerRadius="8" Padding="8,4" HorizontalAlignment="Center">
-                                    <TextBlock Text="Security" FontSize="11" FontWeight="SemiBold" Foreground="#718096"/>
-                                </Border>
-                                <TextBlock Grid.Column="5" Text="1.5%" FontSize="14" Foreground="#2D3748" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>
