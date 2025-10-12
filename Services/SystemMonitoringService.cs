@@ -25,7 +25,9 @@ namespace SystemResourceMonitor.Services
         private readonly SystemInfoGatherer _systemInfoGatherer;
 
         // Timer for periodic updates
-        private Timer? _updateTimer;
+    private Timer? _updateTimer;
+    private int _updating = 0; // reentrancy guard
+    private DateTime _lastHeavyUpdate = DateTime.MinValue;
         private bool _isRunning = false;
     private TimeSpan _updateInterval = TimeSpan.FromSeconds(2);
         private readonly DispatcherQueue? _dispatcherQueue;
@@ -128,12 +130,7 @@ namespace SystemResourceMonitor.Services
             await UpdateMetricsAsync();
 
             // Start periodic timer
-            _updateTimer = new Timer(
-                async _ => await UpdateMetricsAsync(),
-                null,
-                _updateInterval,
-                _updateInterval
-            );
+            _updateTimer = new Timer(async _ => await UpdateMetricsAsync(), null, _updateInterval, _updateInterval);
         }
 
         /// <summary>
@@ -153,6 +150,7 @@ namespace SystemResourceMonitor.Services
         {
             try
             {
+                if (Interlocked.Exchange(ref _updating, 1) == 1) return; // prevent overlap
                 var metrics = new SystemMetrics
                 {
                     SystemInfo = _currentMetrics.SystemInfo,
@@ -160,19 +158,41 @@ namespace SystemResourceMonitor.Services
                 };
 
                 // Gather all metrics in parallel for better performance
-                var cpuTask = Task.Run(async () => metrics.Cpu = await _cpuMonitor.GetMetricsAsync());
-                var memoryTask = Task.Run(async () => metrics.Memory = await _memoryMonitor.GetMetricsAsync());
-                var diskTask = Task.Run(async () => metrics.Disk = await _diskMonitor.GetMetricsAsync());
-                var networkTask = Task.Run(async () => metrics.Network = await _networkMonitor.GetMetricsAsync());
-                var processesTask = Task.Run(async () => metrics.Processes = await _processMonitor.GetProcessesAsync());
+                var cpuTask = _cpuMonitor.GetMetricsAsync();
+                var memoryTask = _memoryMonitor.GetMetricsAsync();
+                var diskTask = _diskMonitor.GetMetricsAsync();
+                var networkTask = _networkMonitor.GetMetricsAsync();
 
-                await Task.WhenAll(cpuTask, memoryTask, diskTask, networkTask, processesTask);
+                // Run heavy process/service enumeration less frequently (e.g., every 3 updates)
+                bool doHeavy = (DateTime.Now - _lastHeavyUpdate) >= TimeSpan.FromSeconds(Math.Max(3, _updateInterval.TotalSeconds * 3));
+                Task<System.Collections.Generic.List<SystemResourceMonitor.Models.ProcessInfo>>? processesTask = null;
+                if (doHeavy)
+                {
+                    _lastHeavyUpdate = DateTime.Now;
+                    processesTask = _processMonitor.GetProcessesAsync();
+                }
 
-                metrics.Services = _processMonitor.LastServices.ToList();
+                await Task.WhenAll(cpuTask, memoryTask, diskTask, networkTask, processesTask ?? Task.CompletedTask);
 
-                // Calculate aggregate values
-                metrics.TotalThreads = metrics.Processes.Sum(p => p.ThreadCount);
-                metrics.TotalHandles = metrics.Processes.Sum(p => p.HandleCount);
+                metrics.Cpu = cpuTask.Result;
+                metrics.Memory = memoryTask.Result;
+                metrics.Disk = diskTask.Result;
+                metrics.Network = networkTask.Result;
+                if (processesTask != null)
+                {
+                    metrics.Processes = processesTask.Result;
+                    metrics.Services = _processMonitor.LastServices.ToList();
+                    metrics.TotalThreads = metrics.Processes.Sum(p => p.ThreadCount);
+                    metrics.TotalHandles = metrics.Processes.Sum(p => p.HandleCount);
+                }
+                else
+                {
+                    // keep previous process/services/aggregates
+                    metrics.Processes = _currentMetrics.Processes;
+                    metrics.Services = _currentMetrics.Services;
+                    metrics.TotalThreads = _currentMetrics.TotalThreads;
+                    metrics.TotalHandles = _currentMetrics.TotalHandles;
+                }
 
                 // Update history for sparklines
                 metrics.CpuHistory = _currentMetrics.CpuHistory;
@@ -201,6 +221,10 @@ namespace SystemResourceMonitor.Services
             catch (Exception ex)
             {
                 Debug.WriteLine($"Error updating metrics: {ex.Message}");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _updating, 0);
             }
         }
 

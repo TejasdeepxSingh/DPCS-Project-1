@@ -19,36 +19,7 @@ namespace SystemResourceMonitor.Views
 
         private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
         {
-            // Apply initial effects (theme) safely
-            TryApplyTheme();
-
-            if (VM != null)
-            {
-                VM.PropertyChanged += (s, args) =>
-                {
-                    if (args.PropertyName == nameof(SettingsViewModel.Theme))
-                        TryApplyTheme();
-                };
-            }
-        }
-
-        private void TryApplyTheme()
-        {
-            try
-            {
-                if (VM == null) return;
-                ElementTheme desired = VM.Theme switch
-                {
-                    0 => ElementTheme.Light,
-                    1 => ElementTheme.Dark,
-                    _ => ElementTheme.Default
-                };
-                if (this.ActualTheme != desired)
-                {
-                    this.RequestedTheme = desired;
-                }
-            }
-            catch { }
+            // No theme setting anymore
         }
 
         private void Reset_Click(object sender, RoutedEventArgs e)

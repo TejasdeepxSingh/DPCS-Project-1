@@ -94,18 +94,13 @@ namespace SystemResourceMonitor
                     StartupLogger.Log($"MonitoringService failed: {ex.Message}");
                 }
 
-                // Apply initial theme
-                ApplyThemeFromSettings();
-
                 // Apply initial update interval
                 ApplyIntervalFromSettings();
 
                 // React to settings changes
                 Settings.PropertyChanged += (s, args) =>
                 {
-                    if (args.PropertyName == nameof(SettingsViewModel.Theme))
-                        ApplyThemeFromSettings();
-                    else if (args.PropertyName == nameof(SettingsViewModel.RefreshIntervalIndex))
+                    if (args.PropertyName == nameof(SettingsViewModel.RefreshIntervalIndex))
                         ApplyIntervalFromSettings();
                 };
 
@@ -121,23 +116,7 @@ namespace SystemResourceMonitor
             }
         }
 
-        private void ApplyThemeFromSettings()
-        {
-            if (Window is null) return;
-            var desired = Settings.Theme switch
-            {
-                0 => Microsoft.UI.Xaml.ElementTheme.Light,
-                1 => Microsoft.UI.Xaml.ElementTheme.Dark,
-                _ => Microsoft.UI.Xaml.ElementTheme.Default
-            };
-            if (Window.Content is FrameworkElement fe)
-            {
-                fe.DispatcherQueue.TryEnqueue(() =>
-                {
-                    fe.RequestedTheme = desired;
-                });
-            }
-        }
+        // Theme application removed (no theme in settings)
 
         private void ApplyIntervalFromSettings()
         {

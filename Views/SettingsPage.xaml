@@ -67,59 +67,7 @@
                 </StackPanel>
             </Border>
             
-            <!-- Theme -->
-            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20" BorderBrush="#E2E8F0" BorderThickness="1">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,24">
-                        <Border Background="#EDE9FE" Width="40" Height="40" CornerRadius="10">
-                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE771;" FontSize="20" Foreground="#8B5CF6"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Theme" FontSize="20" FontWeight="SemiBold" Foreground="#2D3748"/>
-                            <TextBlock Text="Visual theme preferences" FontSize="12" Foreground="#718096"/>
-                        </StackPanel>
-                    </StackPanel>
-                    
-                    <!-- Theme Selection -->
-                    <StackPanel Spacing="12" Margin="0,0,0,24">
-                        <RadioButton IsChecked="{Binding IsLightTheme, Mode=TwoWay}" GroupName="Theme">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Border Background="#FEF3C7" Width="32" Height="32" CornerRadius="8">
-                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE706;" FontSize="16" Foreground="#F59E0B"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Light" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
-                                    <TextBlock Text="Bright and clean interface" FontSize="12" Foreground="#718096"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </RadioButton>
-                        
-                        <RadioButton GroupName="Theme" IsChecked="{Binding IsDarkTheme, Mode=TwoWay}">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Border Background="#1F2937" Width="32" Height="32" CornerRadius="8">
-                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE708;" FontSize="16" Foreground="White"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Dark" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
-                                    <TextBlock Text="Easy on the eyes in low light" FontSize="12" Foreground="#718096"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </RadioButton>
-                        
-                        <RadioButton GroupName="Theme" IsChecked="{Binding IsSystemTheme, Mode=TwoWay}">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Border Background="#DBEAFE" Width="32" Height="32" CornerRadius="8">
-                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7C4;" FontSize="16" Foreground="#3B82F6"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="System Default" FontSize="14" FontWeight="SemiBold" Foreground="#2D3748"/>
-                                    <TextBlock Text="Match your Windows theme" FontSize="12" Foreground="#718096"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </RadioButton>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+            
             
             <!-- Thresholds -->
             <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20" BorderBrush="#E2E8F0" BorderThickness="1">

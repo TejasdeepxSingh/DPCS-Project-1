@@ -25,7 +25,6 @@ namespace SystemResourceMonitor.ViewModels
             }
             // Load persisted values with sensible defaults
             _refreshIntervalIndex = Read("RefreshIntervalIndex", 1); // 1 second default
-            _theme = Read("Theme", 2); // 0 Light, 1 Dark, 2 System
             _cpuAlertThreshold = Read("CpuAlertThreshold", 85);
             _memoryAlertThreshold = Read("MemoryAlertThreshold", 90);
         }
@@ -59,11 +58,7 @@ namespace SystemResourceMonitor.ViewModels
     private int _refreshIntervalIndex;
     public int RefreshIntervalIndex { get => _refreshIntervalIndex; set { if (_refreshIntervalIndex != value) { _refreshIntervalIndex = value; Write("RefreshIntervalIndex", value); OnPropertyChanged(); } } }
 
-        private int _theme; // 0 Light, 1 Dark, 2 System
-        public int Theme { get => _theme; set { if (_theme != value) { _theme = value; Write("Theme", value); OnPropertyChanged(); OnPropertyChanged(nameof(IsLightTheme)); OnPropertyChanged(nameof(IsDarkTheme)); OnPropertyChanged(nameof(IsSystemTheme)); } } }
-        public bool IsLightTheme { get => Theme == 0; set { if (value) Theme = 0; } }
-        public bool IsDarkTheme { get => Theme == 1; set { if (value) Theme = 1; } }
-        public bool IsSystemTheme { get => Theme == 2; set { if (value) Theme = 2; } }
+    // Theme removed from settings per requirements
 
     // Removed other toggles to keep only core settings (interval, theme, thresholds)
 
@@ -76,7 +71,6 @@ namespace SystemResourceMonitor.ViewModels
         public void ResetToDefaults()
         {
             RefreshIntervalIndex = 1; // 1 second
-            Theme = 2; // System
             CpuAlertThreshold = 85;
             MemoryAlertThreshold = 90;
         }
