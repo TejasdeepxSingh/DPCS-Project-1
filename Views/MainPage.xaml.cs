@@ -67,12 +67,6 @@ namespace SystemResourceMonitor.Views
             SetActiveTab(OverviewTabBorder, OverviewTabIcon, OverviewTabText);
         }
 
-        private void CpuMemoryTab_Click(object sender, PointerRoutedEventArgs e)
-        {
-            ContentFrame.Navigate(typeof(CpuMemoryPage));
-            SetActiveTab(CpuMemoryTabBorder, CpuMemoryTabIcon, CpuMemoryTabText);
-        }
-
         private void ProcessesTab_Click(object sender, PointerRoutedEventArgs e)
         {
             ContentFrame.Navigate(typeof(ProcessesPage));
@@ -104,12 +98,6 @@ namespace SystemResourceMonitor.Views
             OverviewTabIcon.Foreground = _inactiveColor;
             OverviewTabText.Foreground = _inactiveColor;
             OverviewTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
-
-            // CPU & Memory Tab
-            CpuMemoryTabBorder.BorderBrush = _transparentBrush;
-            CpuMemoryTabIcon.Foreground = _inactiveColor;
-            CpuMemoryTabText.Foreground = _inactiveColor;
-            CpuMemoryTabText.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
 
             // Processes Tab
             ProcessesTabBorder.BorderBrush = _transparentBrush;

@@ -1,4 +1,5 @@
 using Microsoft.UI;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -15,6 +16,20 @@ namespace SystemResourceMonitor.Views
     public partial class OverviewPage : Page
     {
         private SystemMonitoringService? _monitoringService;
+        private static readonly SolidColorBrush StatusNormalBackground = new(Color.FromArgb(255, 230, 247, 237));
+        private static readonly SolidColorBrush StatusNormalForeground = new(Color.FromArgb(255, 16, 185, 129));
+        private static readonly SolidColorBrush StatusHighBackground = new(Color.FromArgb(255, 254, 243, 199));
+        private static readonly SolidColorBrush StatusHighForeground = new(Color.FromArgb(255, 245, 158, 11));
+        private static readonly SolidColorBrush StatusCriticalBackground = new(Color.FromArgb(255, 254, 226, 226));
+        private static readonly SolidColorBrush StatusCriticalForeground = new(Color.FromArgb(255, 239, 68, 68));
+    private int _lastCpuHistoryCount = -1;
+    private double _lastCpuLastValue;
+    private int _lastMemoryHistoryCount = -1;
+    private double _lastMemoryLastValue;
+    private int _lastDiskHistoryCount = -1;
+    private double _lastDiskLastValue;
+    private int _lastNetworkHistoryCount = -1;
+    private double _lastNetworkLastValue;
 
         public OverviewPage()
         {
@@ -66,8 +81,6 @@ namespace SystemResourceMonitor.Views
                 }
 
                 var metrics = _monitoringService.CurrentMetrics;
-                System.Diagnostics.Debug.WriteLine($"OverviewPage: Updating UI - CPU: {metrics.Cpu.TotalUsage:F1}%");
-
                 // Update CPU card
                 CpuValue.Text = $"{metrics.Cpu.TotalUsage:F1}%";
                 CpuStatus.Text = metrics.Cpu.Status;
@@ -100,11 +113,77 @@ namespace SystemResourceMonitor.Views
                 NetworkDownload.Text = $"↓ {metrics.Network.TotalReceivedMbps:F1} Mbps";
                 NetworkUpload.Text = $"↑ {metrics.Network.TotalSentMbps:F1} Mbps";
 
-                // Update sparklines with real data
-                DrawSparkline(CpuSparkline, metrics.CpuHistory, Color.FromArgb(255, 59, 130, 246)); // Blue
-                DrawSparkline(MemorySparkline, metrics.MemoryHistory, Color.FromArgb(255, 16, 185, 129)); // Green
-                DrawSparkline(DiskSparkline, metrics.DiskHistory, Color.FromArgb(255, 245, 158, 11)); // Orange
-                DrawSparkline(NetworkSparkline, metrics.NetworkHistory, Color.FromArgb(255, 139, 92, 246)); // Purple
+                // Update detailed CPU/Memory charts
+                CpuUsageValue.Text = $"{metrics.Cpu.TotalUsage:F1}%";
+                CpuSpeed.Text = $"{metrics.Cpu.FrequencyGHz:F2} GHz";
+                CpuProcesses.Text = metrics.TotalProcesses.ToString();
+
+                double usedMemoryGB = metrics.Memory.UsedPhysicalGB;
+                double totalMemoryGB = metrics.Memory.TotalPhysicalGB;
+                MemoryUsageValue.Text = $"{usedMemoryGB:F1} GB / {totalMemoryGB:F1} GB";
+                MemoryAvailable.Text = $"{metrics.Memory.AvailablePhysicalGB:F1} GB";
+                MemoryCached.Text = $"{metrics.Memory.CachedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+
+                var coreUsageTextBlocks = new[] { Core0Usage, Core1Usage, Core2Usage, Core3Usage,
+                                                  Core4Usage, Core5Usage, Core6Usage, Core7Usage };
+                var coreProgressBars = new[] { Core0ProgressBar, Core1ProgressBar, Core2ProgressBar, Core3ProgressBar,
+                                               Core4ProgressBar, Core5ProgressBar, Core6ProgressBar, Core7ProgressBar };
+
+                for (int i = 0; i < coreUsageTextBlocks.Length; i++)
+                {
+                    if (i < metrics.Cpu.CoreUsages.Count)
+                    {
+                        double coreUsage = metrics.Cpu.CoreUsages[i];
+                        coreUsageTextBlocks[i].Text = $"{coreUsage:F0}%";
+                        coreProgressBars[i].Value = coreUsage;
+                    }
+                    else
+                    {
+                        coreUsageTextBlocks[i].Text = "N/A";
+                        coreProgressBars[i].Value = 0;
+                    }
+                }
+
+                double memoryUsagePercent = (metrics.Memory.UsedPhysicalBytes / (double)metrics.Memory.TotalPhysicalBytes) * 100;
+                double availablePercent = (metrics.Memory.AvailablePhysicalBytes / (double)metrics.Memory.TotalPhysicalBytes) * 100;
+                double cachedPercent = (metrics.Memory.CachedBytes / (double)metrics.Memory.TotalPhysicalBytes) * 100;
+
+                MemoryInUse.Text = $"{usedMemoryGB:F1} GB";
+                MemoryInUseProgressBar.Value = memoryUsagePercent;
+
+                MemoryAvailableValue.Text = $"{metrics.Memory.AvailablePhysicalGB:F1} GB";
+                MemoryAvailableProgressBar.Value = availablePercent;
+
+                MemoryCachedValue.Text = $"{metrics.Memory.CachedBytes / (1024.0 * 1024.0 * 1024.0):F1} GB";
+                MemoryCachedProgressBar.Value = cachedPercent;
+
+                DiskActivityValue.Text = $"{metrics.Disk.ActivityPercentage:F1}%";
+                DiskReadSpeedDetail.Text = $"{metrics.Disk.ReadMBPerSecond:F1} MB/s";
+                DiskWriteSpeedDetail.Text = $"{metrics.Disk.WriteMBPerSecond:F1} MB/s";
+
+                NetworkActivityValue.Text = $"{metrics.Network.TotalMbps:F1} Mbps";
+                NetworkSendRate.Text = $"{metrics.Network.TotalSentMbps:F1} Mbps";
+                NetworkReceiveRate.Text = $"{metrics.Network.TotalReceivedMbps:F1} Mbps";
+
+                if (ShouldRedrawChart(metrics.CpuHistory, ref _lastCpuHistoryCount, ref _lastCpuLastValue))
+                {
+                    DrawSparkline(CpuChart, metrics.CpuHistory, Color.FromArgb(255, 59, 130, 246));
+                }
+
+                if (ShouldRedrawChart(metrics.MemoryHistory, ref _lastMemoryHistoryCount, ref _lastMemoryLastValue))
+                {
+                    DrawSparkline(MemoryChart, metrics.MemoryHistory, Color.FromArgb(255, 16, 185, 129));
+                }
+
+                if (ShouldRedrawChart(metrics.DiskHistory, ref _lastDiskHistoryCount, ref _lastDiskLastValue))
+                {
+                    DrawSparkline(DiskChart, metrics.DiskHistory, Color.FromArgb(255, 245, 158, 11));
+                }
+
+                if (ShouldRedrawChart(metrics.NetworkHistory, ref _lastNetworkHistoryCount, ref _lastNetworkLastValue))
+                {
+                    DrawSparkline(NetworkChart, metrics.NetworkHistory, Color.FromArgb(255, 139, 92, 246));
+                }
 
                 // Update system info panel
                 ComputerName.Text = metrics.SystemInfo.ComputerName;
@@ -139,32 +218,58 @@ namespace SystemResourceMonitor.Views
             switch (status)
             {
                 case "Normal":
-                    border.Background = new SolidColorBrush(Color.FromArgb(255, 230, 247, 237)); // #E6F7ED
-                    textBlock.Foreground = new SolidColorBrush(Color.FromArgb(255, 16, 185, 129)); // #10B981
+                    border.Background = StatusNormalBackground;
+                    textBlock.Foreground = StatusNormalForeground;
                     break;
                 case "High":
-                    border.Background = new SolidColorBrush(Color.FromArgb(255, 254, 243, 199)); // #FEF3C7
-                    textBlock.Foreground = new SolidColorBrush(Color.FromArgb(255, 245, 158, 11)); // #F59E0B
+                    border.Background = StatusHighBackground;
+                    textBlock.Foreground = StatusHighForeground;
                     break;
                 case "Critical":
-                    border.Background = new SolidColorBrush(Color.FromArgb(255, 254, 226, 226)); // #FEE2E2
-                    textBlock.Foreground = new SolidColorBrush(Color.FromArgb(255, 239, 68, 68)); // #EF4444
+                    border.Background = StatusCriticalBackground;
+                    textBlock.Foreground = StatusCriticalForeground;
                     break;
             }
         }
 
+        private static bool ShouldRedrawChart(List<double> data, ref int lastCount, ref double lastTail)
+        {
+            if (data == null)
+            {
+                lastCount = 0;
+                lastTail = 0;
+                return false;
+            }
+
+            if (data.Count < 2)
+            {
+                lastCount = data.Count;
+                lastTail = data.Count > 0 ? data[^1] : 0;
+                return false;
+            }
+
+            double latest = data[^1];
+            if (data.Count != lastCount || Math.Abs(latest - lastTail) > 0.01)
+            {
+                lastCount = data.Count;
+                lastTail = latest;
+                return true;
+            }
+
+            return false;
+        }
+
         private void DrawSparkline(Canvas canvas, List<double> data, Color lineColor)
         {
-            if (canvas == null || !data.Any()) return;
+            if (data == null || data.Count < 2) return;
 
             canvas.Children.Clear();
 
             double width = canvas.ActualWidth;
             double height = canvas.ActualHeight;
 
-            // Use fallback dimensions if ActualWidth/Height is 0 (not yet rendered)
             if (width == 0) width = 250;
-            if (height == 0) height = 60;
+            if (height == 0) height = 200;
 
             double maxValue = data.Max();
             double minValue = data.Min();
@@ -173,7 +278,6 @@ namespace SystemResourceMonitor.Views
 
             double xStep = width / (data.Count - 1);
 
-            // Create gradient fill
             var gradientStops = new GradientStopCollection
             {
                 new GradientStop { Color = Color.FromArgb(60, lineColor.R, lineColor.G, lineColor.B), Offset = 0 },
@@ -187,7 +291,6 @@ namespace SystemResourceMonitor.Views
                 EndPoint = new Point(0, 1)
             };
 
-            // Create points for the line and polygon (for fill)
             var linePoints = new PointCollection();
             var fillPoints = new PointCollection();
 
@@ -201,11 +304,9 @@ namespace SystemResourceMonitor.Views
                 fillPoints.Add(new Point(x, y));
             }
 
-            // Add bottom corners to complete the fill polygon
             fillPoints.Add(new Point(width, height));
             fillPoints.Add(new Point(0, height));
 
-            // Draw fill
             var fillPolygon = new Polygon
             {
                 Points = fillPoints,
@@ -213,7 +314,6 @@ namespace SystemResourceMonitor.Views
             };
             canvas.Children.Add(fillPolygon);
 
-            // Draw line
             var polyline = new Polyline
             {
                 Points = linePoints,

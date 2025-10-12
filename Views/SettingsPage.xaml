@@ -56,13 +56,15 @@
                             <TextBlock Text="Interval" FontSize="15" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,6"/>
                             <TextBlock Text="Select update frequency" FontSize="13" Foreground="#718096"/>
                         </StackPanel>
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding RefreshIntervalIndex, Mode=TwoWay}" VerticalAlignment="Center">
-                            <ComboBoxItem Content="500 milliseconds"/>
-                            <ComboBoxItem Content="1 second"/>
-                            <ComboBoxItem Content="2 seconds"/>
-                            <ComboBoxItem Content="5 seconds"/>
-                            <ComboBoxItem Content="10 seconds"/>
-                        </ComboBox>
+                        <Border Grid.Column="1" VerticalAlignment="Center" Background="#F8FAFC" BorderBrush="#CBD5F5" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,0,4">
+                            <ComboBox SelectedIndex="{Binding RefreshIntervalIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" MinWidth="180" PlaceholderText="Choose interval">
+                                <ComboBoxItem Content="500 milliseconds"/>
+                                <ComboBoxItem Content="1 second"/>
+                                <ComboBoxItem Content="2 seconds"/>
+                                <ComboBoxItem Content="5 seconds"/>
+                                <ComboBoxItem Content="10 seconds"/>
+                            </ComboBox>
+                        </Border>
                     </Grid>
                 </StackPanel>
             </Border>

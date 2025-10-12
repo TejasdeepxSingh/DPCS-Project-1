@@ -67,14 +67,6 @@
                     </StackPanel>
                 </Border>
                 
-                <!-- CPU & Memory Tab -->
-                <Border x:Name="CpuMemoryTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="CpuMemoryTab_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon x:Name="CpuMemoryTabIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="16" Foreground="#718096"/>
-                        <TextBlock x:Name="CpuMemoryTabText" Text="Performance" FontSize="14" Foreground="#718096"/>
-                    </StackPanel>
-                </Border>
-                
                 <!-- Processes Tab -->
                 <Border x:Name="ProcessesTabBorder" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="0,0,0,4" PointerPressed="ProcessesTab_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">

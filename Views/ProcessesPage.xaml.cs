@@ -39,6 +39,11 @@ namespace SystemResourceMonitor.Views
     private DateTime _lastUiUpdate = DateTime.MinValue;
     private static readonly TimeSpan UiDebounceDelay = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan UiMinInterval = TimeSpan.FromMilliseconds(600);
+    private readonly int[] _pageSizeOptions = new[] { 50, 100, 200 };
+    private int _pageSize = 100;
+    private int _currentPage = 1;
+    private int _totalPages = 1;
+    private bool _suppressPageSizeChanged = false;
 
         public ProcessesPage()
         {
@@ -69,6 +74,12 @@ namespace SystemResourceMonitor.Views
             if (_monitoringService != null)
             {
                 _monitoringService.PropertyChanged += MonitoringService_PropertyChanged;
+            }
+            if (PageSizeCombo != null)
+            {
+                _suppressPageSizeChanged = true;
+                PageSizeCombo.SelectedValue = _pageSize.ToString();
+                _suppressPageSizeChanged = false;
             }
             UpdateUI();
         }
@@ -135,19 +146,6 @@ namespace SystemResourceMonitor.Views
                 var metrics = _monitoringService.CurrentMetrics;
 
                 // Update services tab
-                try
-                {
-                    if (ServicesList != null)
-                    {
-                        ServicesList.ItemsSource = metrics.Services ?? new List<ServiceInfo>();
-                    }
-                    if (ServicesCountText != null)
-                    {
-                        var svcCount = metrics.Services?.Count ?? 0;
-                        ServicesCountText.Text = $"{svcCount} service{(svcCount == 1 ? string.Empty : "s")}";
-                    }
-                }
-                catch { }
 
                 // Prepare process list
                 var processes = metrics.Processes ?? new List<ProcessInfo>();
@@ -196,18 +194,27 @@ namespace SystemResourceMonitor.Views
                         (p.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
                 }
 
-                // Sort
-                var sorted = SortProcesses(filtered, _currentSortColumn, _sortAscending);
+                // Sort and materialize
+                var sortedList = SortProcesses(filtered, _currentSortColumn, _sortAscending).ToList();
+                var filteredCount = sortedList.Count;
 
-                // Render
+                // Pagination math
+                _totalPages = Math.Max(1, (int)Math.Ceiling(filteredCount / (double)_pageSize));
+                if (_currentPage > _totalPages) _currentPage = _totalPages;
+                if (_currentPage < 1) _currentPage = 1;
+
+                var skip = (_currentPage - 1) * _pageSize;
+                var pagedItems = sortedList.Skip(skip).Take(_pageSize).ToList();
+
+                // Render current page
                 _rowCounter = 0;
                 ProcessRowsContainer.Children.Clear();
-                foreach (var p in sorted)
+                foreach (var p in pagedItems)
                 {
                     AddProcessRow(p, 0);
                 }
 
-                var filteredCount = sorted.Count;
+                var pageCount = pagedItems.Count;
                 if (ProcessCountText != null)
                 {
                     ProcessCountText.Text = $"{filteredCount} of {totalCount} processes";
@@ -218,7 +225,82 @@ namespace SystemResourceMonitor.Views
                     EmptyProcessesState.Visibility = filteredCount == 0 ? Visibility.Visible : Visibility.Collapsed;
                 }
 
+                UpdatePaginationControls(filteredCount, pageCount);
+
                 UpdateSortIndicators();
+            }
+            catch { }
+        }
+
+        private void UpdatePaginationControls(int filteredCount, int currentPageCount)
+        {
+            try
+            {
+                if (PaginationInfoText != null)
+                {
+                    PaginationInfoText.Text = filteredCount == 0
+                        ? "No results"
+                        : $"Page {_currentPage} of {_totalPages} · Showing {currentPageCount} / {filteredCount}";
+                }
+
+                if (PrevPageButton != null)
+                {
+                    PrevPageButton.IsEnabled = _currentPage > 1;
+                }
+
+                if (NextPageButton != null)
+                {
+                    NextPageButton.IsEnabled = _currentPage < _totalPages;
+                }
+
+                if (PageSizeCombo != null)
+                {
+                    var desired = _pageSize.ToString();
+                    if (!Equals(PageSizeCombo.SelectedValue?.ToString(), desired))
+                    {
+                        _suppressPageSizeChanged = true;
+                        PageSizeCombo.SelectedValue = desired;
+                        _suppressPageSizeChanged = false;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private void PrevPageButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_currentPage > 1)
+            {
+                _currentPage--;
+                ScheduleUpdateUI();
+            }
+        }
+
+        private void NextPageButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_currentPage < _totalPages)
+            {
+                _currentPage++;
+                ScheduleUpdateUI();
+            }
+        }
+
+        private void PageSizeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_suppressPageSizeChanged)
+                return;
+
+            try
+            {
+                if (PageSizeCombo.SelectedValue is string selected && int.TryParse(selected, out var size) && size > 0)
+                {
+                    if (_pageSize != size)
+                    {
+                        _pageSize = size;
+                        _currentPage = 1;
+                        ScheduleUpdateUI();
+                    }
+                }
             }
             catch { }
         }
@@ -708,283 +790,6 @@ namespace SystemResourceMonitor.Views
             }
         }
 
-        /* Priority insights methods temporarily disabled while Priority tab is commented out
-        private void UpdatePriorityInsights(List<ProcessInfo> processes)
-        {
-            _priorityGroups.Clear();
-
-            if (processes.Count == 0)
-            {
-                PriorityBucketsList.ItemsSource = null;
-                PrioritySummaryText.Text = "No processes available to analyze.";
-                ResetPriorityDetailPanel();
-                return;
-            }
-
-            var totalCpu = processes.Sum(p => Math.Max(p.CpuPercentage, 0));
-            var totalMemory = processes.Sum(p => Math.Max(p.MemoryMB, 0));
-
-            var groupDisplays = processes
-                .GroupBy(p => NormalizePriority(p.Priority))
-                .Select(group =>
-                {
-                    var metadata = GetPriorityMetadata(group.Key);
-                    return CreatePriorityGroupDisplay(group.ToList(), metadata, totalCpu, totalMemory);
-                })
-                .OrderBy(g => g.SortOrder)
-                .ToList();
-
-            foreach (var display in groupDisplays)
-            {
-                _priorityGroups.Add(display);
-            }
-
-            var distinctPriorities = _priorityGroups.Count;
-            var totalProcesses = processes.Count;
-
-            if (_priorityGroups.Count > 0)
-            {
-                var cpuLeader = totalCpu > 0
-                    ? _priorityGroups.OrderByDescending(g => g.TotalCpu).FirstOrDefault()
-                    : null;
-
-                var countLeader = _priorityGroups.OrderByDescending(g => g.ProcessCount).First();
-
-                if (cpuLeader != null && totalCpu > 0)
-                {
-                    PrioritySummaryText.Text = $"{totalProcesses} processes across {distinctPriorities} priority classes. {cpuLeader.PriorityLabel} workloads consume {cpuLeader.CpuUtilizationPercent:0.0}% of tracked CPU.";
-                }
-                else
-                {
-                    var share = (double)countLeader.ProcessCount / totalProcesses * 100;
-                    PrioritySummaryText.Text = $"{totalProcesses} processes across {distinctPriorities} priority classes. {countLeader.PriorityLabel} hosts {share:0.0}% of them.";
-                }
-            }
-            else
-            {
-                PrioritySummaryText.Text = "No processes available to analyze.";
-            }
-
-            _suppressPrioritySelection = true;
-            PriorityBucketsList.ItemsSource = null;
-            PriorityBucketsList.ItemsSource = _priorityGroups;
-
-            PriorityGroupDisplay? targetSelection = null;
-
-            if (!string.IsNullOrEmpty(_activePriorityKey))
-            {
-                targetSelection = _priorityGroups.FirstOrDefault(g => g.PriorityKey == _activePriorityKey);
-            }
-
-            targetSelection ??= _priorityGroups.FirstOrDefault();
-
-            PriorityBucketsList.SelectedItem = targetSelection;
-            _suppressPrioritySelection = false;
-
-            if (targetSelection != null)
-            {
-                ApplyPrioritySelection(targetSelection);
-            }
-            else
-            {
-                ResetPriorityDetailPanel();
-            }
-        }
-
-        private void PriorityBucketsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_suppressPrioritySelection)
-            {
-                return;
-            }
-
-            if (PriorityBucketsList.SelectedItem is PriorityGroupDisplay display)
-            {
-                _activePriorityKey = display.PriorityKey;
-                ApplyPrioritySelection(display);
-            }
-            else
-            {
-                _activePriorityKey = string.Empty;
-                ResetPriorityDetailPanel();
-            }
-        }
-
-        private void ApplyPrioritySelection(PriorityGroupDisplay display)
-        {
-            SelectedPriorityAccent.Fill = display.AccentBrush;
-            SelectedPriorityTitle.Text = display.PriorityLabel;
-            SelectedPriorityDescription.Text = display.Description;
-
-            PriorityCountValue.Text = display.ProcessCount.ToString();
-            PriorityCpuValue.Text = $"{display.AverageCpu:0.0}%";
-            PriorityMemoryValue.Text = $"{display.AverageMemoryMB:0.0} MB";
-
-            PriorityMetricsGrid.Visibility = Visibility.Visible;
-            PriorityProcessesList.Visibility = Visibility.Visible;
-            PriorityProcessesList.ItemsSource = display.Processes;
-        }
-
-        private void ResetPriorityDetailPanel()
-        {
-            SelectedPriorityAccent.Fill = new SolidColorBrush(ColorHelper.FromArgb(255, 59, 130, 246));
-            SelectedPriorityTitle.Text = "Select a priority to view details";
-            SelectedPriorityDescription.Text = string.Empty;
-            PriorityCountValue.Text = "—";
-            PriorityCpuValue.Text = "—";
-            PriorityMemoryValue.Text = "—";
-            PriorityMetricsGrid.Visibility = Visibility.Collapsed;
-            PriorityProcessesList.Visibility = Visibility.Collapsed;
-            PriorityProcessesList.ItemsSource = null;
-            _activePriorityKey = string.Empty;
-        }
-
-        private static string NormalizePriority(string priority)
-        {
-            if (string.IsNullOrWhiteSpace(priority))
-            {
-                return "Unknown";
-            }
-
-            var normalized = new string(priority.Where(char.IsLetter).ToArray()).ToLowerInvariant();
-
-            return normalized switch
-            {
-                "realtime" or "realt" => "Realtime",
-                "high" => "High",
-                "abovenormal" => "AboveNormal",
-                "normal" => "Normal",
-                "belownormal" => "BelowNormal",
-                "idle" => "Idle",
-                "low" => "BelowNormal",
-                _ => "Unknown"
-            };
-        }
-
-        private PriorityGroupDisplay CreatePriorityGroupDisplay(List<ProcessInfo> processes, PriorityMetadata metadata, double totalCpu, double totalMemory)
-        {
-            var processCount = processes.Count;
-            var totalCpuGroup = processes.Sum(p => Math.Max(p.CpuPercentage, 0));
-            var averageCpu = processCount > 0 ? totalCpuGroup / processCount : 0;
-            var totalMemoryGroup = processes.Sum(p => Math.Max(p.MemoryMB, 0));
-            var averageMemory = processCount > 0 ? totalMemoryGroup / processCount : 0;
-
-            var accentBrush = new SolidColorBrush(metadata.AccentColor);
-            var backgroundBrush = new SolidColorBrush(ColorHelper.FromArgb(32, metadata.AccentColor.R, metadata.AccentColor.G, metadata.AccentColor.B));
-
-            var orderedProcesses = processes
-                .OrderByDescending(p => p.CpuPercentage)
-                .ThenByDescending(p => p.MemoryMB)
-                .ThenBy(p => p.Name)
-                .ToList();
-
-            var processDisplays = orderedProcesses.Select(p =>
-            {
-                var displayName = string.IsNullOrWhiteSpace(p.Description) ? p.Name : p.Description;
-                var serviceSummary = p.ServiceSummary;
-                return new PriorityProcessDisplay
-                {
-                    ProcessId = p.ProcessId,
-                    DisplayName = displayName,
-                    PidText = $"PID {p.ProcessId}",
-                    CpuText = $"{p.CpuPercentage:0.0}%",
-                    MemoryText = $"{p.MemoryMB:0.0} MB",
-                    ThreadText = p.ThreadCount == 1 ? "1 thread" : $"{p.ThreadCount} threads",
-                    ServiceSummary = serviceSummary,
-                    HasServices = !string.IsNullOrWhiteSpace(serviceSummary)
-                };
-            }).ToList();
-
-            var cpuSummary = totalCpu > 0
-                ? $"{totalCpuGroup:0.0}% of CPU • avg {averageCpu:0.0}%"
-                : $"avg {averageCpu:0.0}% CPU";
-
-            var memorySummary = totalMemory > 0
-                ? $"{totalMemoryGroup:0.0} MB memory • avg {averageMemory:0.0} MB"
-                : $"avg {averageMemory:0.0} MB memory";
-
-            var cpuUtilizationPercent = totalCpu > 0 ? Math.Clamp((totalCpuGroup / totalCpu) * 100, 0, 100) : 0;
-
-            return new PriorityGroupDisplay
-            {
-                PriorityKey = metadata.Key,
-                PriorityLabel = metadata.Label,
-                Description = metadata.Description,
-                AccentBrush = accentBrush,
-                BackgroundBrush = backgroundBrush,
-                SortOrder = metadata.SortOrder,
-                ProcessCount = processCount,
-                ProcessCountText = processCount == 1 ? "1 process" : $"{processCount} processes",
-                TotalCpu = totalCpuGroup,
-                AverageCpu = averageCpu,
-                TotalMemoryMB = totalMemoryGroup,
-                AverageMemoryMB = averageMemory,
-                CpuUtilizationPercent = cpuUtilizationPercent,
-                CpuSummary = cpuSummary,
-                MemorySummary = memorySummary,
-                Processes = processDisplays
-            };
-        }
-
-        private PriorityMetadata GetPriorityMetadata(string key)
-        {
-            if (PriorityMetadataMap.TryGetValue(key, out var metadata))
-            {
-                return metadata;
-            }
-
-            return PriorityMetadataMap["Unknown"];
-        }
-
-        private static readonly IReadOnlyDictionary<string, PriorityMetadata> PriorityMetadataMap = new Dictionary<string, PriorityMetadata>
-        {
-            ["Realtime"] = new PriorityMetadata(
-                "Realtime",
-                "Realtime",
-                "Reserved for the most critical tasks. Even short spikes can starve other work, so monitor closely.",
-                ColorHelper.FromArgb(255, 239, 68, 68),
-                0),
-            ["High"] = new PriorityMetadata(
-                "High",
-                "High",
-                "High-priority workloads should be compute intensive services that must pre-empt normal tasks.",
-                ColorHelper.FromArgb(255, 249, 115, 22),
-                1),
-            ["AboveNormal"] = new PriorityMetadata(
-                "AboveNormal",
-                "Above Normal",
-                "Slightly elevated priority for interactive or latency-sensitive processes.",
-                ColorHelper.FromArgb(255, 245, 158, 11),
-                2),
-            ["Normal"] = new PriorityMetadata(
-                "Normal",
-                "Normal",
-                "Balanced workload class. Most desktop apps and services should run here.",
-                ColorHelper.FromArgb(255, 59, 130, 246),
-                3),
-            ["BelowNormal"] = new PriorityMetadata(
-                "BelowNormal",
-                "Below Normal",
-                "Background or maintenance work that can yield to interactive tasks.",
-                ColorHelper.FromArgb(255, 99, 102, 241),
-                4),
-            ["Idle"] = new PriorityMetadata(
-                "Idle",
-                "Idle",
-                "Long-running tasks that should only execute when nothing else needs CPU time.",
-                ColorHelper.FromArgb(255, 107, 114, 128),
-                5),
-            ["Unknown"] = new PriorityMetadata(
-                "Unknown",
-                "Other / Unknown",
-                "Processes that do not report a standard priority or are still being classified.",
-                ColorHelper.FromArgb(255, 148, 163, 184),
-                6)
-        };
-
-    private sealed record PriorityMetadata(string Key, string Label, string Description, Color AccentColor, int SortOrder);
-    */
-    // End of disabled priority insights methods
 
         private async void KillProcessButton_Click(object sender, RoutedEventArgs e)
         {
@@ -1456,39 +1261,7 @@ namespace SystemResourceMonitor.Views
                 if (RefreshIcon != null) RefreshIcon.Opacity = 1.0;
             }
         }
-        /* Priority display classes disabled while Priority tab is commented out
-        public sealed class PriorityGroupDisplay
-        {
-            public string PriorityKey { get; init; } = string.Empty;
-            public string PriorityLabel { get; init; } = string.Empty;
-            public string Description { get; init; } = string.Empty;
-            public SolidColorBrush? AccentBrush { get; init; }
-            public SolidColorBrush? BackgroundBrush { get; init; }
-            public int SortOrder { get; init; }
-            public int ProcessCount { get; init; }
-            public string ProcessCountText { get; init; } = string.Empty;
-            public double TotalCpu { get; init; }
-            public double AverageCpu { get; init; }
-            public double TotalMemoryMB { get; init; }
-            public double AverageMemoryMB { get; init; }
-            public double CpuUtilizationPercent { get; init; }
-            public string CpuSummary { get; init; } = string.Empty;
-            public string MemorySummary { get; init; } = string.Empty;
-            public IReadOnlyList<PriorityProcessDisplay> Processes { get; init; } = Array.Empty<PriorityProcessDisplay>();
-        }
 
-        public sealed class PriorityProcessDisplay
-        {
-            public int ProcessId { get; init; }
-            public string DisplayName { get; init; } = string.Empty;
-            public string PidText { get; init; } = string.Empty;
-            public string CpuText { get; init; } = string.Empty;
-            public string MemoryText { get; init; } = string.Empty;
-            public string ThreadText { get; init; } = string.Empty;
-            public string ServiceSummary { get; init; } = string.Empty;
-            public bool HasServices { get; init; }
-        }
-        */
     }
 
     public sealed class FileIconConverter : IValueConverter

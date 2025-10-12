@@ -232,6 +232,28 @@
                             </StackPanel>
                         </ScrollViewer>
 
+                        <!-- Pagination Controls -->
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="PaginationInfoText" Grid.Column="0" Text="Page 1" FontSize="13" Foreground="#718096" VerticalAlignment="Center"/>
+
+                            <ComboBox x:Name="PageSizeCombo" Grid.Column="1" Width="140" Margin="0,0,16,0" SelectedValuePath="Tag" SelectionChanged="PageSizeCombo_SelectionChanged">
+                                <ComboBoxItem Content="50 per page" Tag="50"/>
+                                <ComboBoxItem Content="100 per page" Tag="100"/>
+                                <ComboBoxItem Content="200 per page" Tag="200"/>
+                            </ComboBox>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button x:Name="PrevPageButton" Content="Prev" Padding="12,6" CornerRadius="8" Background="#E2E8F0" Foreground="#2D3748" Click="PrevPageButton_Click"/>
+                                <Button x:Name="NextPageButton" Content="Next" Padding="12,6" CornerRadius="8" Background="#3B82F6" Foreground="White" Click="NextPageButton_Click"/>
+                            </StackPanel>
+                        </Grid>
+
                         <!-- Empty State -->
                             <Border x:Name="EmptyProcessesState" Visibility="Collapsed" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="24" Background="#FFFFFF">
                                 <StackPanel HorizontalAlignment="Center" Spacing="8">
@@ -245,47 +267,6 @@
             </Border>
         </StackPanel>
     </ScrollViewer>
-        </TabViewItem>
-
-        <!-- Services tab: shows all services (no pagination) -->
-        <TabViewItem Header="Services">
-            <ScrollViewer>
-                <StackPanel Padding="0,0,0,20">
-                    <Border Background="White" CornerRadius="12" Padding="24">
-                        <StackPanel Spacing="16">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE90F;" Foreground="#3B82F6" FontSize="18" />
-                                <TextBlock Text="Windows Services" FontSize="20" FontWeight="Bold" Foreground="#1F2937" />
-                                <TextBlock x:Name="ServicesCountText" Text="0 services" FontSize="14" Foreground="#6B7280" Margin="8,0,0,0" />
-                            </StackPanel>
-                            <ListView x:Name="ServicesList" SelectionMode="None">
-                                <ListView.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Padding="12" Background="#F9FAFB" CornerRadius="8" Margin="0,0,0,6">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="2*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="120"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                                <Image Width="16" Height="16" Source="{Binding ExecutablePath, Converter={StaticResource FileIconConverter}}"/>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold" />
-                                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#6B7280" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Status}" HorizontalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding StartType}" HorizontalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="PID: {Binding ProcessId}" HorizontalAlignment="Right" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListView.ItemTemplate>
-                            </ListView>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
         </TabViewItem>
     </TabView>
 </Page>

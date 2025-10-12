@@ -27,7 +27,6 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         
                         <!-- Header with Icon and Label -->
@@ -55,8 +54,6 @@
                             <TextBlock x:Name="CpuThreadCount" Text="2834 threads" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
-                        <!-- Sparkline Chart -->
-                        <Canvas Grid.Row="4" x:Name="CpuSparkline" Height="60"/>
                     </Grid>
                 </Border>
 
@@ -68,7 +65,6 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         
                         <Grid Grid.Row="0" Margin="0,0,0,12">
@@ -92,7 +88,6 @@
                             <TextBlock x:Name="MemoryTotal" Text="16.0 GB total" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
-                        <Canvas Grid.Row="4" x:Name="MemorySparkline" Height="60"/>
                     </Grid>
                 </Border>
 
@@ -104,7 +99,6 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         
                         <Grid Grid.Row="0" Margin="0,0,0,12">
@@ -128,7 +122,6 @@
                             <TextBlock x:Name="DiskWriteSpeed" Text="W: 23.1 MB/s" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
-                        <Canvas Grid.Row="4" x:Name="DiskSparkline" Height="60"/>
                     </Grid>
                 </Border>
 
@@ -140,7 +133,6 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         
                         <Grid Grid.Row="0" Margin="0,0,0,12">
@@ -164,7 +156,6 @@
                             <TextBlock x:Name="NetworkUpload" Text="↑ 8.4 Mbps" FontSize="12" Foreground="#718096" HorizontalAlignment="Right"/>
                         </Grid>
                         
-                        <Canvas Grid.Row="4" x:Name="NetworkSparkline" Height="60"/>
                     </Grid>
                 </Border>
             </Grid>
@@ -297,6 +288,279 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Combined Performance Charts -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- CPU Usage Chart -->
+                <Border Grid.Column="0" Background="White" CornerRadius="12" Padding="24" Margin="0,0,8,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#FEE2E2" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="20" Foreground="#EF4444"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="CPU" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="Usage trend" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock x:Name="CpuUsageValue" Text="0%" FontSize="48" FontWeight="Bold" Foreground="#EF4444" Margin="0,0,0,12"/>
+                        <Canvas x:Name="CpuChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="CpuSpeed" Text="0 GHz" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Processes" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="CpuProcesses" Text="0" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Memory Usage Chart -->
+                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="24">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#D1FAE5" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE950;" FontSize="20" Foreground="#10B981"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Memory" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="RAM utilization" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock x:Name="MemoryUsageValue" Text="0 GB / 0 GB" FontSize="28" FontWeight="Bold" Foreground="#10B981" Margin="0,0,0,12"/>
+                        <Canvas x:Name="MemoryChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Available" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="MemoryAvailable" Text="0 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Cached" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="MemoryCached" Text="0 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Per-Core CPU Usage -->
+            <Border Background="White" CornerRadius="12" Padding="24" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="CPU Cores" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,20"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Grid.Column="0" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 0" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core0Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core0ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="0" Grid.Column="1" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 1" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core1Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core1ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="0" Grid.Column="2" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 2" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core2Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core2ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="0" Grid.Column="3" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Core 3" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core3Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core3ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="Core 4" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core4Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core4ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="1" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="Core 5" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core5Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core5ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="2" Background="#F9FAFB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="Core 6" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core6Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core6ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Grid.Column="3" Background="#F9FAFB" CornerRadius="8" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Core 7" FontSize="12" Foreground="#718096" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="Core7Usage" Text="0%" FontSize="24" FontWeight="Bold" Foreground="#3B82F6" Margin="0,0,0,8"/>
+                                <ProgressBar x:Name="Core7ProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="4"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Disk & Network Activity -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="White" CornerRadius="12" Padding="24" Margin="0,0,8,0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#FEF3C7" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEDA2;" FontSize="20" Foreground="#F59E0B"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Disk Activity" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="Read/Write operations" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock x:Name="DiskActivityValue" Text="0%" FontSize="48" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,12"/>
+                        <Canvas x:Name="DiskChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Read Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="DiskReadSpeedDetail" Text="0 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Write Speed" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="DiskWriteSpeedDetail" Text="0 MB/s" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="24">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,20">
+                            <Border Background="#EDE9FE" Width="40" Height="40" CornerRadius="10">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE968;" FontSize="20" Foreground="#8B5CF6"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Network Activity" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748"/>
+                                <TextBlock Text="Send/Receive throughput" FontSize="12" Foreground="#718096"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock x:Name="NetworkActivityValue" Text="0 Mbps" FontSize="48" FontWeight="Bold" Foreground="#8B5CF6" Margin="0,0,0,12"/>
+                        <Canvas x:Name="NetworkChart" Height="200" Margin="0,0,0,16" Background="#F9FAFB"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Send Rate" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="NetworkSendRate" Text="0 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Receive Rate" FontSize="12" Foreground="#718096" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="NetworkReceiveRate" Text="0 Mbps" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Memory Breakdown -->
+            <Border Background="White" CornerRadius="12" Padding="24">
+                <StackPanel>
+                    <TextBlock Text="Memory Breakdown" FontSize="18" FontWeight="SemiBold" Foreground="#2D3748" Margin="0,0,0,20"/>
+
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="In Use" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
+                            <ProgressBar x:Name="MemoryInUseProgressBar" Value="0" Maximum="100" Foreground="#10B981" Background="#E2E8F0" Height="8"/>
+                        </StackPanel>
+                        <TextBlock x:Name="MemoryInUse" Grid.Column="1" Text="0 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Available" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
+                            <ProgressBar x:Name="MemoryAvailableProgressBar" Value="0" Maximum="100" Foreground="#3B82F6" Background="#E2E8F0" Height="8"/>
+                        </StackPanel>
+                        <TextBlock x:Name="MemoryAvailableValue" Grid.Column="1" Text="0 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Cached" FontSize="14" Foreground="#2D3748" Margin="0,0,0,8"/>
+                            <ProgressBar x:Name="MemoryCachedProgressBar" Value="0" Maximum="100" Foreground="#8B5CF6" Background="#E2E8F0" Height="8"/>
+                        </StackPanel>
+                        <TextBlock x:Name="MemoryCachedValue" Grid.Column="1" Text="0 GB" FontSize="16" FontWeight="SemiBold" Foreground="#2D3748" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

@@ -27,7 +27,6 @@ namespace SystemResourceMonitor.Services
         // Timer for periodic updates
     private Timer? _updateTimer;
     private int _updating = 0; // reentrancy guard
-    private DateTime _lastHeavyUpdate = DateTime.MinValue;
         private bool _isRunning = false;
     private TimeSpan _updateInterval = TimeSpan.FromSeconds(2);
         private readonly DispatcherQueue? _dispatcherQueue;
@@ -35,6 +34,16 @@ namespace SystemResourceMonitor.Services
         // Current metrics
         private SystemMetrics _currentMetrics;
         private bool _disposed = false;
+
+    // Cached heavy data to avoid blocking light updates
+    private readonly object _processDataLock = new();
+    private Task? _heavyRefreshTask;
+    private DateTime _nextHeavyRefreshUtc = DateTime.MinValue;
+    private TimeSpan _heavyRefreshInterval = TimeSpan.FromSeconds(10);
+    private System.Collections.Generic.List<SystemResourceMonitor.Models.ProcessInfo> _latestProcesses;
+    private System.Collections.Generic.List<SystemResourceMonitor.Models.ServiceInfo> _latestServices;
+    private int _latestTotalThreads;
+    private int _latestTotalHandles;
 
     // Simple alert mechanism
     public event EventHandler<string>? AlertRaised;
@@ -81,6 +90,10 @@ namespace SystemResourceMonitor.Services
                 {
                     _updateInterval = value;
                     OnPropertyChanged();
+
+                    var adjustedHeavy = TimeSpan.FromSeconds(Math.Max(8, value.TotalSeconds * 4));
+                    _heavyRefreshInterval = adjustedHeavy;
+                    _nextHeavyRefreshUtc = DateTime.UtcNow + _heavyRefreshInterval;
                     
                     // Restart timer with new interval if running
                     if (IsRunning)
@@ -96,6 +109,8 @@ namespace SystemResourceMonitor.Services
         {
             _dispatcherQueue = dispatcherQueue;
             _currentMetrics = new SystemMetrics();
+            _latestProcesses = _currentMetrics.Processes;
+            _latestServices = _currentMetrics.Services;
 
             // Initialize monitors
             _cpuMonitor = new CpuMonitor();
@@ -126,8 +141,12 @@ namespace SystemResourceMonitor.Services
                 Debug.WriteLine($"Error getting system info: {ex.Message}");
             }
 
+            // Prime heavy data before first UI update to avoid empty views
+            await EnsureProcessDataAsync(waitForCompletion: true).ConfigureAwait(false);
+            _nextHeavyRefreshUtc = DateTime.UtcNow + _heavyRefreshInterval;
+
             // Perform initial update
-            await UpdateMetricsAsync();
+            await UpdateMetricsAsync().ConfigureAwait(false);
 
             // Start periodic timer
             _updateTimer = new Timer(async _ => await UpdateMetricsAsync(), null, _updateInterval, _updateInterval);
@@ -163,35 +182,28 @@ namespace SystemResourceMonitor.Services
                 var diskTask = _diskMonitor.GetMetricsAsync();
                 var networkTask = _networkMonitor.GetMetricsAsync();
 
-                // Run heavy process/service enumeration less frequently (e.g., every 3 updates)
-                bool doHeavy = (DateTime.Now - _lastHeavyUpdate) >= TimeSpan.FromSeconds(Math.Max(3, _updateInterval.TotalSeconds * 3));
-                Task<System.Collections.Generic.List<SystemResourceMonitor.Models.ProcessInfo>>? processesTask = null;
-                if (doHeavy)
-                {
-                    _lastHeavyUpdate = DateTime.Now;
-                    processesTask = _processMonitor.GetProcessesAsync();
-                }
-
-                await Task.WhenAll(cpuTask, memoryTask, diskTask, networkTask, processesTask ?? Task.CompletedTask);
+                await Task.WhenAll(cpuTask, memoryTask, diskTask, networkTask);
 
                 metrics.Cpu = cpuTask.Result;
                 metrics.Memory = memoryTask.Result;
                 metrics.Disk = diskTask.Result;
                 metrics.Network = networkTask.Result;
-                if (processesTask != null)
+
+                // Pull latest heavy data snapshot (non-blocking)
+                lock (_processDataLock)
                 {
-                    metrics.Processes = processesTask.Result;
-                    metrics.Services = _processMonitor.LastServices.ToList();
-                    metrics.TotalThreads = metrics.Processes.Sum(p => p.ThreadCount);
-                    metrics.TotalHandles = metrics.Processes.Sum(p => p.HandleCount);
+                    metrics.Processes = _latestProcesses;
+                    metrics.Services = _latestServices;
+                    metrics.TotalThreads = _latestTotalThreads;
+                    metrics.TotalHandles = _latestTotalHandles;
                 }
-                else
+
+                // Schedule a background refresh if interval elapsed
+                var utcNow = DateTime.UtcNow;
+                if (utcNow >= _nextHeavyRefreshUtc)
                 {
-                    // keep previous process/services/aggregates
-                    metrics.Processes = _currentMetrics.Processes;
-                    metrics.Services = _currentMetrics.Services;
-                    metrics.TotalThreads = _currentMetrics.TotalThreads;
-                    metrics.TotalHandles = _currentMetrics.TotalHandles;
+                    _nextHeavyRefreshUtc = utcNow + _heavyRefreshInterval;
+                    _ = EnsureProcessDataAsync(waitForCompletion: false);
                 }
 
                 // Update history for sparklines
@@ -227,6 +239,56 @@ namespace SystemResourceMonitor.Services
                 Interlocked.Exchange(ref _updating, 0);
             }
         }
+
+    private Task EnsureProcessDataAsync(bool waitForCompletion)
+    {
+        Task? taskToAwait;
+        lock (_processDataLock)
+        {
+            taskToAwait = _heavyRefreshTask;
+            if (taskToAwait == null || taskToAwait.IsCompleted)
+            {
+                taskToAwait = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var processes = await _processMonitor.GetProcessesAsync().ConfigureAwait(false);
+                        var servicesSnapshot = _processMonitor.LastServices.ToList();
+                        var totalThreads = processes.Sum(p => p.ThreadCount);
+                        var totalHandles = processes.Sum(p => p.HandleCount);
+
+                        lock (_processDataLock)
+                        {
+                            _latestProcesses = processes;
+                            _latestServices = servicesSnapshot;
+                            _latestTotalThreads = totalThreads;
+                            _latestTotalHandles = totalHandles;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Error refreshing process data: {ex.Message}");
+                    }
+                    finally
+                    {
+                        lock (_processDataLock)
+                        {
+                            _heavyRefreshTask = null;
+                        }
+                    }
+                });
+
+                _heavyRefreshTask = taskToAwait;
+            }
+        }
+
+        if (waitForCompletion && taskToAwait != null)
+        {
+            return taskToAwait;
+        }
+
+        return Task.CompletedTask;
+    }
 
         private void TryRaiseAlerts(SystemMetrics metrics)
         {
